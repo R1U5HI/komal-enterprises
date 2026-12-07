@@ -1,39 +1,32 @@
-const CACHE_NAME = 'komal-ent-hybrid-v96';
-const APP_ASSETS = [
+const CACHE_NAME = 'komal-ent-turbo-v110';
+const ALL_PAGES = [
   './',
   './index.html',
   './sales.html',
   './Purchase.html',
-  './sales history.html',
-  './Purchase History.html',
   './stock.html',
-  './contacts.html',
+  './overview.html',
   './s.html',
   './statement-view.html',
-  './record.html',
-  './overview.html',
-  './analytics.html',
-  './style.css',
-  './mobile.css',
-  './sales.css',
-  './Purchase.css',
-  './contacts.css',
   './statement-view.css',
+  './record.html',
+  './analytics.html',
+  './contacts.html',
+  './contacts.css',
+  './Purchase History.html',
+  './Purchase.css',
+  './mobile.css',
   './security.js',
-  './shortcuts.js',
-  './undo.js',
   './cloud-sync.js',
-  './html2pdf.bundle.min.js',
-  './logo.png.jpg',
-  './logo.jpg',
-  './manifest.json'
+  './manifest.json',
+  './logo.jpg'
 ];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache =>
-      Promise.allSettled(APP_ASSETS.map(url => cache.add(url).catch(() => {})))
+      Promise.allSettled(ALL_PAGES.map(url => cache.add(url)))
     )
   );
 });
@@ -47,25 +40,20 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-
-  if (event.request.url.includes('firebase') || event.request.url.includes('googleapis')) {
-    return;
-  }
+  const url = event.request.url;
+  if (url.includes('firebase') || event.request.method !== 'GET') return;
 
   event.respondWith(
-    fetch(event.request, { cache: 'no-store' })
-      .then(networkResp => {
-        if (networkResp && networkResp.status === 200) {
-          const copy = networkResp.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+    caches.match(event.request, { ignoreSearch: true }).then(cached => {
+      const bgUpdate = fetch(event.request).then(res => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(event.request, copy));
         }
-        return networkResp;
-      })
-      .catch(() => {
-        return caches.match(event.request, { ignoreSearch: true }).then(cached => {
-          return cached || caches.match('./index.html');
-        });
-      })
+        return res;
+      }).catch(() => cached);
+
+      return cached || bgUpdate;
+    })
   );
 });
