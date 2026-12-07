@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komal Enterprises - Sales History</title>
+<link rel="icon" type="image/jpeg" href="logo.png.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="contacts.css">
+<link rel="stylesheet" href="mobile.css">
+<script src="security.js"></script>
+</head>
+<body>
+<header class="main-header">
+<button type="button" class="nav-pill" onclick="window.history.back()">⬅ Back</button>
+<h1>📄 Sales History</h1>
+<button type="button" class="nav-pill" onclick="window.location.href='index.html'">🏠 Menu</button>
+</header>
+
+<div class="container">
+<div class="top-stats">
+<div class="stat-box"><small>कुल बिक्री बिल</small><strong id="shTotalCount">0</strong></div>
+<div class="stat-box" style="border-top-color:#16a34a;"><small>कुल बिक्री रकम</small><strong id="shTotalAmt" style="color:#16a34a;">₹ 0.00</strong></div>
+<div class="stat-box" style="border-top-color:#dc2626;"><small>उधार बिल संख्या</small><strong id="shUdharCount" style="color:#dc2626;">0</strong></div>
+</div>
+
+<input type="text" id="shSearch" class="search-bar" placeholder="🔍 बिल नं. (#101), कस्टमर का नाम, मोबाइल या तारीख से खोजें..." oninput="renderSalesHistory()">
+
+<div id="salesHistoryList"></div>
+</div>
+
+<script>
+const SALES_KEY = 'komal_sales_history';
+
+window.addEventListener('DOMContentLoaded', () => renderSalesHistory());
+
+function parseAmt(v) {
+  return parseFloat(String(v || '0').replace(/[₹,]/g, '').trim()) || 0;
+}
+
+function renderSalesHistory() {
+  const bills = JSON.parse(localStorage.getItem(SALES_KEY)) || [];
+  const q = document.getElementById('shSearch').value.trim().toLowerCase();
+
+  let totAmt = 0, udharCnt = 0;
+  bills.forEach(b => {
+    totAmt += parseAmt(b.grandTotal);
+    if (b.paymentMode === 'Udhar' || b.paymentMode === 'Credit') udharCnt++;
+  });
+
+  document.getElementById('shTotalCount').innerText = bills.length;
+  document.getElementById('shTotalAmt').innerText = '₹ ' + totAmt.toFixed(2);
+  document.getElementById('shUdharCount').innerText = udharCnt;
+
+  const filtered = [...bills].reverse().filter(b =>
+    q === '' ||
+    String(b.billNo).toLowerCase().includes(q) ||
+    (b.partyName && b.partyName.toLowerCase().includes(q)) ||
+    (b.partyMobile && b.partyMobile.includes(q)) ||
+    (b.date && b.date.includes(q))
+  );
+
+  const box = document.getElementById('salesHistoryList');
+  if (filtered.length === 0) {
+    box.innerHTML = '<div style="background:#fdf4ef; border:1.5px solid #f3c3a0; border-radius:12px; padding:25px; text-align:center; color:#7c2d12; font-weight:bold;">कोई Sales Bill रिकॉर्ड नहीं मिला।</div>';
+    return;
+  }
+
+  box.innerHTML = filtered.map(b => {
+    const isUdhar = (b.paymentMode === 'Udhar' || b.paymentMode === 'Credit');
+    const badge = isUdhar
+      ? `<span class="badge-pill badge-due">📒 Udhar</span>`
+      : `<span class="badge-pill badge-clear">💵 ${b.paymentMode || 'Cash'}</span>`;
+    const pPhone = (b.partyMobile || '').replace(/[^0-9]/g, '').slice(-10);
+    const pKey = pPhone.length === 10 ? ('ph_' + pPhone) : (b.partyName || 'Cash Customer');
+
+    return `
+      <div class="bill-bar ${isUdhar ? 'udhar-bar' : 'cash-bar'}" onclick="openSaleBill('${b.id}')">
+        <div>
+          <div style="font-size:15.5px; font-weight:bold; color:#291004;">🧾 बिल नं. #${b.billNo} — ${b.partyName || 'Cash Customer'}</div>
+          <div style="font-size:12.5px; color:#6b341a; margin-top:3px;">
+            📅 ${b.date || ''} ${b.partyMobile ? '| 📞 ' + b.partyMobile : ''} | कुल रकम: <strong>${b.grandTotal || '₹ 0.00'}</strong>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          ${badge}
+          <button type="button" class="stmt-mini-btn" onclick="event.stopPropagation(); window.location.href='statement-view.html?type=customer&party=${encodeURIComponent(pKey)}&bill=${encodeURIComponent(b.billNo)}'">📄 Statement</button>
+          <button type="button" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:5px 9px; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="event.stopPropagation(); deleteSaleBill('${b.id}')">🗑</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openSaleBill(id) {
+  const bills = JSON.parse(localStorage.getItem(SALES_KEY)) || [];
+  const found = bills.find(b => String(b.id) === String(id));
+  if (found) {
+    localStorage.setItem('komal_view_bill', JSON.stringify(found));
+    window.location.href = 'sales.html';
+  }
+}
+
+function deleteSaleBill(id) {
+  if (!confirm('क्या आप इस Sales Bill को डिलीट करना चाहते हैं?')) return;
+  let bills = JSON.parse(localStorage.getItem(SALES_KEY)) || [];
+  bills = bills.filter(b => String(b.id) !== String(id));
+  localStorage.setItem(SALES_KEY, JSON.stringify(bills));
+  renderSalesHistory();
+}
+</script>
+<script src="shortcuts.js"></script>
+<script src="undo.js"></script>
+<script src="cloud-sync.js"></script>
+</body>
+</html>

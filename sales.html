@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<script src="html2pdf.bundle.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes">
+<title>Komal Enterprises - Sales Bill</title>
+<link rel="icon" type="image/jpeg" href="logo.png.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="sales.css">
+<link rel="stylesheet" href="mobile.css">
+<script src="security.js"></script>
+</head>
+<body>
+<header class="main-header" data-mode-print="Cash">
+  <button type="button" class="nav-pill" onclick="window.history.back()">⬅ Back</button>
+  <h1>Komal Enterprises - Sales</h1>
+  <details class="site-menu-toggle no-print">
+    <summary class="nav-pill menu-summary" aria-controls="bill-menu">Menu</summary>
+  </details>
+  <nav class="header-btns" id="bill-menu" aria-label="Sales navigation">
+    <button type="button" class="nav-pill" onclick="window.location.href='sales history.html'">History 📄</button>
+    <button type="button" class="nav-pill" onclick="window.location.href='index.html'">🏠 Menu</button>
+  </nav>
+</header>
+
+
+<div class="bill-card" id="billToPrint">
+  <div class="info-section">
+    <div class="info-row">
+      <label>Cust. Name</label>
+      <input type="text" id="partyName" placeholder="कस्टमर का नाम">
+    </div>
+    <div class="info-row">
+      <label>Email</label>
+      <input type="email" id="partyEmail" placeholder="ईमेल">
+    </div>
+    <div class="info-row">
+      <label>Date</label>
+      <input type="date" id="billDate">
+    </div>
+    <div class="info-row">
+      <label>Mobile</label>
+      <input type="tel" id="partyMobile" placeholder="मोबाइल नंबर">
+    </div>
+    <div class="info-row">
+      <label>Address</label>
+      <input type="text" id="partyAddress" placeholder="पता लिखें">
+    </div>
+    <div class="info-row">
+      <label>Bill No.</label>
+      <input type="text" id="billNo" value="101">
+    </div>
+  </div>
+
+  <datalist id="availableStockList"></datalist>
+
+  <div class="scroll-area" id="scrollArea">
+    <table>
+      <thead>
+        <tr>
+          <th class="w-no">No</th>
+          <th class="w-name">Product Name</th>
+          <th class="w-unit">Unit</th>
+          <th class="w-qty">Quantity</th>
+          <th class="w-rate">Single Piece Rate</th>
+          <th class="w-sell">Selling Rate</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr>
+          <td class="row-no">1</td>
+          <td><input type="text" list="availableStockList" class="text-left prod-name" placeholder="प्रोडक्ट का नाम" onchange="autoFillSaleItem(this)"></td>
+          <td><input type="text" class="prod-unit" placeholder="Unit"></td>
+          <td><input type="number" class="prod-qty" placeholder="0" min="0" oninput="checkStockAndCalc(this)"></td>
+          <td><input type="number" class="prod-rate" placeholder="0.00" min="0" step="0.01" oninput="calculateTotal()"></td>
+          <td><input type="number" class="sell prod-sell" placeholder="0.00" readonly></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; padding:5px 12px; background:#fff7ed; border-top:1px solid #f5cba7;">
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+      <label style="font-weight:bold; font-size:12.5px; color:#9a3412;">💳 Mode:</label>
+      <select id="paymentMode" onchange="updateDuePreview()" style="height:26px; border:1.5px solid #ff9900; border-radius:6px; padding:0 6px; font-size:12.5px; font-weight:bold; background:#fff; color:#291004;">
+        <option value="Cash">💵 Cash (क्लियर)</option>
+        <option value="Online/UPI">📱 Online/UPI (क्लियर)</option>
+        <option value="Udhar">📒 Udhar (बाकी)</option>
+      </select>
+      <button type="button" onclick="addAdditionDivider()" style="height:26px; background:#ffedd5; color:#9a3412; border:1px solid #f97316; border-radius:6px; padding:0 8px; font-size:11.5px; font-weight:bold; cursor:pointer;">➕ Addition पट्टी</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+      <button type="button" id="stmtPaidBtn" onclick="openStatementFromBill()" style="display:none; background:#16a34a; color:#fff; border:none; padding:4px 9px; border-radius:6px; font-size:11.5px; font-weight:bold; cursor:pointer;">✔ Paid via Statement 📄</button>
+      <div style="font-weight:bold; font-size:12.5px; color:#16a34a;" id="dueBoxLabel">
+        स्थिति: <span id="dueAmountText">✔ क्लियर (Cash)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="grid-row total-row">
+      <div class="cell w-no plus-minus-box">
+        <button type="button" onclick="addRow()" title="Add Row">+</button>
+        <span class="divider">|</span>
+        <button type="button" onclick="removeRow()" title="Remove Row">-</button>
+      </div>
+      <div class="cell w-name">TOTAL</div>
+      <div class="cell w-unit">-</div>
+      <div class="cell w-qty" id="totalQty">0</div>
+      <div class="cell w-rate">-</div>
+      <div class="cell w-sell" id="totalSell">₹ 0.00</div>
+    </div>
+    <div class="grid-row sub-row">
+      <div class="cell w-no" style="font-weight:bold; color:#7c2d12;"><span id="noTotalCount">1</span></div>
+      <div class="cell w-name" style="font-size:12.5px; font-weight:bold; color:#7c2d12;">No Total (कुल आइटम)</div>
+      <div class="cell w-unit"><button type="button" class="print-btn new-btn" onclick="resetBill()">🔄 New</button></div>
+      <div class="cell w-qty"><button type="button" class="print-btn" style="background:#25D366; color:#fff; border-color:#1da851;" onclick="downloadDirectPDF()">📄 PDF</button></div>
+      <div class="cell w-rate"><button type="button" class="print-btn save-btn" onclick="saveBill()">💾 Save</button></div>
+      <div class="cell w-sell"><button type="button" class="print-btn" onclick="saveAndPrint()">🖨 Print</button></div>
+    </div>
+  </div>
+</div>
+<script>
+const SALES_KEY = 'komal_sales_history';
+const STOCK_KEY = 'komal_stock_v2';
+window.openedHistoryBill = null;
+
+window.addEventListener('DOMContentLoaded', () => {
+  loadStockDatalist();
+  const viewRaw = localStorage.getItem('komal_view_bill');
+  if (viewRaw) {
+    localStorage.removeItem('komal_view_bill');
+    try {
+      const b = JSON.parse(viewRaw);
+      window.openedHistoryBill = b;
+      fillBillForm(b);
+      return;
+    } catch (e) {}
+  }
+  resetBill();
+});
+
+function loadStockDatalist() {
+  const stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+  const dl = document.getElementById('availableStockList');
+  dl.innerHTML = stock.map(s => `<option value="${s.name}">Stock: ${s.qty} ${s.unit || ''} | Rate: ₹${s.sellRate || s.buyRate || 0}</option>`).join('');
+}
+
+function autoFillSaleItem(inp) {
+  const val = inp.value.trim().toLowerCase();
+  if (!val) return;
+  const stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+  const item = stock.find(s => s.name.trim().toLowerCase() === val);
+  if (item) {
+    const tr = inp.closest('tr');
+    if (tr.querySelector('.prod-unit')) tr.querySelector('.prod-unit').value = item.unit || 'Pcs';
+    if (tr.querySelector('.prod-rate')) tr.querySelector('.prod-rate').value = item.sellRate || item.buyRate || 0;
+    calculateTotal();
+  }
+}
+
+function checkStockAndCalc(qtyInp) {
+  calculateTotal();
+}
+
+function calculateTotal() {
+  let totQty = 0, totAmt = 0, itemCount = 0;
+  document.querySelectorAll('#tableBody tr').forEach(tr => {
+    if (tr.classList.contains('addition-divider-row')) return;
+    itemCount++;
+    const q = parseFloat(tr.querySelector('.prod-qty')?.value) || 0;
+    const r = parseFloat(tr.querySelector('.prod-rate')?.value) || 0;
+    const sell = q * r;
+    if (tr.querySelector('.prod-sell')) tr.querySelector('.prod-sell').value = sell > 0 ? sell.toFixed(2) : '';
+    totQty += q;
+    totAmt += sell;
+  });
+  document.getElementById('totalQty').innerText = totQty;
+  document.getElementById('totalSell').innerText = '₹ ' + totAmt.toFixed(2);
+  document.getElementById('noTotalCount').innerText = itemCount;
+  updateDuePreview();
+}
+
+function updateDuePreview() {
+  const total = parseFloat(document.getElementById('totalSell').innerText.replace('₹', '').trim()) || 0;
+  const mode = document.getElementById('paymentMode').value;
+  const billNo = (document.getElementById('billNo').value || '').trim();
+  const stmtBtn = document.getElementById('stmtPaidBtn');
+  const dueLabel = document.getElementById('dueBoxLabel');
+  const hdr = document.querySelector('.main-header');
+  let due = (mode === 'Udhar' || mode === 'Credit') ? total : 0;
+  let stmtPaidForThisBill = 0;
+
+  if (window.openedHistoryBill && due > 0.01) {
+    const pName = (document.getElementById('partyName').value || '').trim().toLowerCase();
+    const pPhone = (document.getElementById('partyMobile').value || '').replace(/[^0-9]/g, '').slice(-10);
+    const allPayments = JSON.parse(localStorage.getItem('komal_khata_payments')) || [];
+    allPayments.forEach(p => {
+      if (p.type !== 'customer') return;
+      const payName = (p.partyName || '').trim().toLowerCase();
+      const payPhone = (p.partyMobile || '').replace(/[^0-9]/g, '').slice(-10);
+      if ((pPhone.length === 10 && payPhone === pPhone) || payName === pName) {
+        const noteMatch = String(p.note || '').match(/\b(\d+)\b/);
+        const linked = (p.targetBillNo && p.targetBillNo !== 'AUTO') ? String(p.targetBillNo) : (noteMatch ? noteMatch : null);
+        if (!linked || linked === billNo) stmtPaidForThisBill += (parseFloat(p.amount) || 0);
+      }
+    });
+    if (stmtPaidForThisBill > 0.01) {
+      due = Math.max(0, total - stmtPaidForThisBill);
+      stmtBtn.style.display = 'inline-block';
+      stmtBtn.innerText = due <= 0.01 ? `✔ Paid via Statement (₹${stmtPaidForThisBill.toFixed(0)}) 📄` : `💰 Statement जमा: ₹${stmtPaidForThisBill.toFixed(0)} 📄`;
+    } else stmtBtn.style.display = 'none';
+  } else stmtBtn.style.display = 'none';
+
+  if (hdr) {
+    if (stmtPaidForThisBill > 0.01 && due <= 0.01) hdr.setAttribute('data-mode-print', 'Paid via Statement');
+    else if (stmtPaidForThisBill > 0.01) hdr.setAttribute('data-mode-print', `Udhar (Stmt Paid: ₹${stmtPaidForThisBill.toFixed(0)})`);
+    else hdr.setAttribute('data-mode-print', mode);
+  }
+
+  if (due > 0.01) {
+    dueLabel.style.color = '#dc2626';
+    document.getElementById('dueAmountText').innerText = `बाकी उधार: ₹ ${due.toFixed(2)}`;
+  } else {
+    dueLabel.style.color = '#16a34a';
+    document.getElementById('dueAmountText').innerText = stmtPaidForThisBill > 0.01 ? '✔ क्लियर (Statement से चुकता)' : `✔ क्लियर (${mode})`;
+  }
+}
+
+function renumberRows() {
+  let n = 1;
+  document.querySelectorAll('#tableBody tr').forEach(tr => {
+    if (tr.classList.contains('addition-divider-row')) return;
+    const cell = tr.querySelector('.row-no');
+    if (cell) cell.innerHTML = `${n} <button type="button" class="del-row-btn no-print" onclick="deleteSpecificRow(this)">✕</button>`;
+    n++;
+  });
+}
+
+function addRow(itemData = null) {
+  const tbody = document.getElementById('tableBody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="row-no"></td>
+    <td><input type="text" list="availableStockList" class="text-left prod-name" placeholder="प्रोडक्ट का नाम" value="${itemData ? (itemData.name || '') : ''}" onchange="autoFillSaleItem(this)"></td>
+    <td><input type="text" class="prod-unit" placeholder="Unit" value="${itemData ? (itemData.unit || '') : ''}"></td>
+    <td><input type="number" class="prod-qty" placeholder="0" min="0" value="${itemData ? (itemData.qty || '') : ''}" oninput="checkStockAndCalc(this)"></td>
+    <td><input type="number" class="prod-rate" placeholder="0.00" min="0" step="0.01" value="${itemData ? (itemData.rate || '') : ''}" oninput="calculateTotal()"></td>
+    <td><input type="number" class="sell prod-sell" placeholder="0.00" value="${itemData ? (itemData.sell || '') : ''}" readonly></td>
+  `;
+  tbody.appendChild(tr);
+  renumberRows();
+  calculateTotal();
+}
+
+function addAdditionDivider(labelText = null, autoAddRow = true) {
+  const tbody = document.getElementById('tableBody');
+  const tr = document.createElement('tr');
+  tr.className = 'addition-divider-row';
+  const now = new Date();
+  const todayStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+  const finalLabel = labelText || `📅 Addition Date: ${todayStr}`;
+  tr.innerHTML = `<td colspan="6" style="background:#ffedd5; font-weight:bold; color:#9a3412; padding:2px 8px;"><input type="text" value="${finalLabel}" style="font-weight:bold; color:#9a3412; text-align:center;"> <button type="button" class="del-row-btn no-print" onclick="this.closest('tr').remove(); calculateTotal();">✕</button></td>`;
+  tbody.appendChild(tr);
+  if (autoAddRow) addRow();
+}
+function deleteSpecificRow(btn) {
+  if (document.querySelectorAll('#tableBody tr').length <= 1) return;
+  btn.closest('tr').remove();
+  renumberRows();
+  calculateTotal();
+}
+
+function removeRow() {
+  const rows = document.querySelectorAll('#tableBody tr');
+  if (rows.length > 1) {
+    rows[rows.length - 1].remove();
+    renumberRows();
+    calculateTotal();
+  }
+}
+
+function fillBillForm(b) {
+  document.getElementById('partyName').value = b.partyName || '';
+  document.getElementById('partyEmail').value = b.partyEmail || '';
+  document.getElementById('billDate').value = b.date || '';
+  document.getElementById('partyMobile').value = b.partyMobile || '';
+  document.getElementById('partyAddress').value = b.partyAddress || '';
+  document.getElementById('billNo').value = b.billNo || '';
+  document.getElementById('paymentMode').value = b.paymentMode || 'Cash';
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  (b.items || []).forEach(it => {
+    if (it.isDivider) addAdditionDivider(it.name, false);
+    else addRow(it);
+  });
+  if (tbody.children.length === 0) addRow();
+  calculateTotal();
+}
+
+function resetBill() {
+  window.openedHistoryBill = null;
+  const bills = JSON.parse(localStorage.getItem(SALES_KEY)) || [];
+  const maxNo = bills.reduce((m, b) => Math.max(m, parseInt(b.billNo) || 100), 100);
+  const d = new Date();
+  document.getElementById('billDate').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  document.getElementById('billNo').value = maxNo + 1;
+  document.getElementById('partyName').value = '';
+  document.getElementById('partyEmail').value = '';
+  document.getElementById('partyMobile').value = '';
+  document.getElementById('partyAddress').value = '';
+  document.getElementById('paymentMode').value = 'Cash';
+  document.getElementById('tableBody').innerHTML = '';
+  addRow();
+}
+
+function collectBillObject() {
+  const items = [];
+  document.querySelectorAll('#tableBody tr').forEach(tr => {
+    if (tr.classList.contains('addition-divider-row')) {
+      items.push({ isDivider: true, name: tr.querySelector('input')?.value || 'Addition' });
+      return;
+    }
+    const name = tr.querySelector('.prod-name')?.value.trim() || '';
+    const unit = tr.querySelector('.prod-unit')?.value.trim() || '';
+    const qty = parseFloat(tr.querySelector('.prod-qty')?.value) || 0;
+    const rate = parseFloat(tr.querySelector('.prod-rate')?.value) || 0;
+    const sell = parseFloat(tr.querySelector('.prod-sell')?.value) || 0;
+    if (name || qty > 0) items.push({ name, unit, qty, rate, sell });
+  });
+  const grandTotal = document.getElementById('totalSell').innerText;
+  const numTotal = parseFloat(grandTotal.replace('₹', '').trim()) || 0;
+  const mode = document.getElementById('paymentMode').value;
+  return {
+    id: window.openedHistoryBill ? window.openedHistoryBill.id : Date.now(),
+    billNo: document.getElementById('billNo').value.trim() || '101',
+    date: document.getElementById('billDate').value,
+    partyName: document.getElementById('partyName').value.trim() || 'Cash Customer',
+    partyEmail: document.getElementById('partyEmail').value.trim(),
+    partyMobile: document.getElementById('partyMobile').value.trim(),
+    partyAddress: document.getElementById('partyAddress').value.trim(),
+    paymentMode: mode,
+    paidAmount: (mode === 'Udhar' || mode === 'Credit') ? 0 : numTotal,
+    totalQty: document.getElementById('totalQty').innerText,
+    grandTotal: grandTotal,
+    items: items
+  };
+}
+
+function normName(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+function saveBill(silent = false) {
+  const bill = collectBillObject();
+  if (bill.items.length === 0) { alert('⚠️ कृपया कम से कम एक आइटम डालें!'); return false; }
+  let bills = JSON.parse(localStorage.getItem(SALES_KEY)) || [];
+  let stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+
+  if (window.openedHistoryBill) {
+    (window.openedHistoryBill.items || []).forEach(oldIt => {
+      if (oldIt.isDivider) return;
+      const st = stock.find(s => normName(s.name) === normName(oldIt.name));
+      if (st) st.qty = (parseFloat(st.qty) || 0) + (parseFloat(oldIt.qty) || 0);
+    });
+    const idx = bills.findIndex(x => String(x.id) === String(bill.id));
+    if (idx !== -1) bills[idx] = bill; else bills.push(bill);
+  } else {
+    bills.push(bill);
+  }
+
+  // 10 में से 2 पीस भी बिकें तो तुरंत स्टॉक घटकर 8 होगा
+  bill.items.forEach(it => {
+    if (it.isDivider) return;
+    const st = stock.find(s => normName(s.name) === normName(it.name));
+    if (st) {
+      st.qty = Math.max(0, (parseFloat(st.qty) || 0) - (parseFloat(it.qty) || 0));
+    }
+  });
+
+  localStorage.setItem(SALES_KEY, JSON.stringify(bills));
+  localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
+  window.openedHistoryBill = bill;
+  loadStockDatalist();
+  if (!silent) alert('✅ Sales Bill #' + bill.billNo + ' सेव हो गया!');
+  return true;
+}
+
+function getAutoBillFileName() {
+  const rawName = (document.getElementById('partyName')?.value || '').trim();
+  const cleanName = rawName ? rawName.replace(/[^a-zA-Z0-9\u0900-\u097F]+/g, '_') : 'Cash_Customer';
+  const inv = (document.getElementById('billNo')?.value || '101').trim();
+  return `${cleanName}_Bill_${inv}`;
+}
+
+function saveAndPrint() {
+  if (!saveBill(true)) return;
+  updateDuePreview();
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (isMobile) {
+    downloadDirectPDF();
+    return;
+  }
+  const oldTitle = document.title;
+  document.title = getAutoBillFileName();
+  window.print();
+  setTimeout(() => { document.title = oldTitle; }, 1500);
+}
+
+window.addEventListener('beforeprint', function() {
+  document.title = getAutoBillFileName();
+});
+function downloadDirectPDF() {
+  if (!saveBill(true)) return;
+  updateDuePreview();
+  const billEl = document.getElementById('billToPrint') || document.body;
+  const fName = getAutoBillFileName() + '.pdf';
+
+  if (typeof html2pdf === 'undefined') {
+    window.print();
+    return;
+  }
+
+  const isPurchase = document.title.toLowerCase().includes('purchase');
+  const titleText = isPurchase ? 'Komal Enterprises - Purchase' : 'Komal Enterprises - Sales';
+  const modeText = document.querySelector('.main-header')?.getAttribute('data-mode-print') || document.getElementById('paymentMode')?.value || 'Cash';
+
+  const pdfBanner = document.createElement('div');
+  pdfBanner.id = 'tempPdfBrandBanner';
+  pdfBanner.style.cssText = 'background:#ff9900; color:#111827; padding:12px 18px; border-radius:12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; width:100%; box-sizing:border-box;';
+  pdfBanner.innerHTML = `
+    <div style="font-size:21px; font-weight:900; color:#111827;">${titleText}</div>
+    <div style="background:#ffffff; color:#111827; padding:5px 14px; border-radius:10px; font-size:13.5px; font-weight:800; border:1.5px solid #e68a00;">Mode: ${modeText}</div>
+  `;
+  billEl.insertBefore(pdfBanner, billEl.firstChild);
+
+    const tempStyle = document.createElement('style');
+  tempStyle.innerHTML = `
+    #billToPrint, .bill-card { width: 735px !important; max-width: 735px !important; margin: 0 auto !important; padding: 10px !important; box-sizing: border-box !important; background: #ffffff !important; border: none !important; box-shadow: none !important; }
+    .no-print, .sub-row, .del-row-btn, .total-row .w-no, .plus-minus-box { display: none !important; }
+    .info-section { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; border: 1.5px solid #f3c3a0 !important; border-radius: 12px !important; margin-bottom: 12px !important; padding: 10px !important; width: 100% !important; box-sizing: border-box !important; }
+    .scroll-area { max-height: none !important; overflow: visible !important; border: 1.5px solid #f3c3a0 !important; border-bottom: none !important; border-radius: 12px 12px 0 0 !important; width: 100% !important; box-sizing: border-box !important; }
+    table { display: table !important; width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; }
+    thead { display: table-header-group !important; }
+    tbody { display: table-row-group !important; }
+    tr { display: table-row !important; }
+    th, td { display: table-cell !important; border: 1px solid #f3c3a0 !important; padding: 7px 4px !important; text-align: center !important; font-size: 13px !important; box-sizing: border-box !important; }
+    th:nth-child(1), td:nth-child(1) { width: 42px !important; }
+    th:nth-child(3), td:nth-child(3) { width: 65px !important; }
+    th:nth-child(4), td:nth-child(4) { width: 75px !important; }
+    th:nth-child(5), td:nth-child(5) { width: 95px !important; }
+    th:nth-child(6), td:nth-child(6) { width: 105px !important; }
+    td::before { display: none !important; }
+    td input { width: 100% !important; box-sizing: border-box !important; border: none !important; background: #f3f4f6 !important; border-radius: 6px !important; padding: 4px !important; text-align: center !important; font-size: 13px !important; }
+    td input.text-left { text-align: left !important; background: transparent !important; padding-left: 6px !important; }
+    .total-row { display: flex !important; width: 100% !important; box-sizing: border-box !important; background: #ff9900 !important; border-radius: 0 0 12px 12px !important; padding: 10px 0 !important; align-items: center !important; }
+    .total-row .w-prod { flex: 1 1 auto !important; text-align: left !important; padding-left: 50px !important; font-weight: 900 !important; font-size: 13.5px !important; box-sizing: border-box !important; }
+    .total-row .w-unit { flex: 0 0 65px !important; width: 65px !important; display: flex !important; justify-content: center !important; font-weight: 900 !important; font-size: 13.5px !important; }
+    .total-row .w-qty { flex: 0 0 75px !important; width: 75px !important; display: flex !important; justify-content: center !important; font-weight: 900 !important; font-size: 13.5px !important; }
+    .total-row .w-rate { flex: 0 0 95px !important; width: 95px !important; display: flex !important; justify-content: center !important; font-weight: 900 !important; font-size: 13.5px !important; }
+    .total-row > div:last-child { flex: 0 0 105px !important; width: 105px !important; display: flex !important; justify-content: center !important; font-weight: 900 !important; font-size: 13.5px !important; }
+  `;
+
+  document.head.appendChild(tempStyle);
+
+  const cleanup = () => {
+    pdfBanner.remove();
+    tempStyle.remove();
+  };
+
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const opt = {
+    margin: 0.5,
+    filename: fName,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, windowWidth: 760 },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+
+  if (isMobile) {
+    opt.jsPDF.onComplete = async function(pdf) {
+      cleanup();
+      try {
+        const pdfBlob = pdf.output('blob');
+        const pdfFile = new File([pdfBlob], fName, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({ files: [pdfFile], title: fName });
+        } else {
+          window.open(URL.createObjectURL(pdfBlob), '_blank');
+        }
+      } catch (err) {}
+    };
+  }
+
+  html2pdf(billEl, opt);
+  if (!isMobile) setTimeout(cleanup, 2000);
+}
+
+
+
+// Live Smart Suggestion Dropdown (Old Rate + New Rate + Stock)
+(function() {
+  const box = document.createElement('div');
+  box.id = 'komalSmartRateBox';
+  box.className = 'no-print';
+  box.style.cssText = 'display:none; position:fixed; background:#fdf4ef; border:2px solid #ff9900; border-radius:12px; max-height:220px; overflow-y:auto; z-index:2147483647; box-shadow:0 10px 25px rgba(0,0,0,0.28); font-size:13px;';
+  document.body.appendChild(box);
+  let activeInput = null;
+
+  function showList(inp) {
+    activeInput = inp;
+    const q = normName(inp.value);
+    const stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+    const matches = stock.filter(s => !q || normName(s.name).includes(q));
+    if (!matches.length) { box.style.display = 'none'; return; }
+
+    const rect = inp.getBoundingClientRect();
+    box.style.left = Math.max(8, rect.left) + 'px';
+    box.style.top = (rect.bottom + 4) + 'px';
+    box.style.width = Math.max(265, rect.width + 65) + 'px';
+    box.style.display = 'block';
+
+    box.innerHTML = matches.map(s => {
+      const buyR = parseFloat(s.buyRate) || 0;
+      const oldR = parseFloat(s.oldBuyRate) || buyR;
+      const sellR = parseFloat(s.sellRate) || buyR;
+      const qty = parseFloat(s.qty) || 0;
+      return `
+        <div class="k-sug-row" data-name="${s.name.replace(/"/g, '&quot;')}" style="padding:9px 11px; border-bottom:1px solid #f3c3a0; cursor:pointer; background:#fff;">
+          <div style="display:flex; justify-content:space-between;">
+            <strong style="color:#291004;">${s.name}</strong>
+            <span style="color:${qty > 0 ? '#15803d' : '#dc2626'}; font-weight:800;">📦 Stock: ${qty} ${s.unit || ''}</span>
+          </div>
+          <div style="font-size:11.5px; color:#7c2d12; margin-top:3px; display:flex; gap:10px; flex-wrap:wrap;">
+            <span>🏷️ पुराना/खरीद: <strong>₹${oldR} → ₹${buyR}</strong></span>
+            <span>💰 बिक्री: <strong style="color:#ea580c;">₹${sellR}</strong></span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  document.addEventListener('focusin', e => { if (e.target?.classList.contains('prod-name')) showList(e.target); });
+  document.addEventListener('input', e => { if (e.target?.classList.contains('prod-name')) showList(e.target); });
+  box.addEventListener('mousedown', e => {
+    const row = e.target.closest('.k-sug-row');
+    if (!row || !activeInput) return;
+    e.preventDefault();
+    activeInput.value = row.getAttribute('data-name');
+    autoFillSaleItem(activeInput);
+    box.style.display = 'none';
+  });
+  document.addEventListener('click', e => { if (e.target !== activeInput && !box.contains(e.target)) box.style.display = 'none'; });
+})();
+
+function openStatementFromBill() {
+  const pName = document.getElementById('partyName').value.trim();
+  const pPhone = (document.getElementById('partyMobile').value || '').replace(/[^0-9]/g, '').slice(-10);
+  const bNo = (document.getElementById('billNo').value || '').trim();
+  const partyKey = pPhone.length === 10 ? ('ph_' + pPhone) : pName;
+  if (partyKey) {
+    const billParam = bNo ? `&bill=${encodeURIComponent(bNo)}` : '';
+    window.location.href = `statement-view.html?type=customer&party=${encodeURIComponent(partyKey)}${billParam}`;
+  } else {
+    window.location.href = 's.html';
+  }
+}
+</script>
+<script src="shortcuts.js"></script>
+<script src="undo.js"></script>
+<script src="cloud-sync.js"></script>
+</body>
+</html>
