@@ -50,9 +50,10 @@
     const inp = document.getElementById('unlockPinInput');
     const btn = document.getElementById('unlockSubmitBtn');
 
-       function tryUnlock() {
+        function tryUnlock() {
       if (inp.value === getSavedPin()) {
         sessionStorage.setItem(UNLOCK_KEY, 'yes');
+        localStorage.setItem('komal_unlock_until', String(Date.now() + 5 * 60 * 60 * 1000));
         ov.remove();
       } else {
         inp.value = '';
@@ -67,7 +68,15 @@
     setTimeout(function() { inp.focus(); }, 100);
   };
 
-  if (sessionStorage.getItem(UNLOCK_KEY) !== 'yes') {
+  // जब 🔒 Lock बटन दबाया जाए तो तुरंत लॉक करें
+  const origLock = window.lockShopApp;
+  window.lockShopApp = function() {
+    localStorage.removeItem('komal_unlock_until');
+    origLock();
+  };
+
+  const unlockUntil = Number(localStorage.getItem('komal_unlock_until') || 0);
+  if (Date.now() > unlockUntil) {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', window.lockShopApp);
     } else {

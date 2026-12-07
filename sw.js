@@ -1,4 +1,4 @@
-const CACHE_NAME = 'komal-ent-hybrid-v90';
+const CACHE_NAME = 'komal-ent-hybrid-v96';
 const APP_ASSETS = [
   './',
   './index.html',
