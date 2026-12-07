@@ -1,0 +1,202 @@
+.site-menu-toggle,
+.table-scroll-hint {
+  display: none;
+}
+
+@media screen and (max-width: 720px) {
+  body {
+    font-size: 16px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  img, video, canvas, iframe, embed, object {
+    max-inline-size: 100%;
+  }
+
+  img, video, canvas {
+    block-size: auto;
+  }
+
+  :is(button, summary, a[href], select, textarea, input:not([type="hidden"]),
+      [role="button"], .party-card, .bill-bar, .k-sug-row, .bill-pill-lbl,
+      label:has(input[type="checkbox"]), .stmt-table strong[onclick]) {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  :is(button, summary, select, textarea, input, a[href], label, small, .badge-pill,
+      .stmt-breakdown, .stmt-table, .total-row, .total-row .cell, .brand-box p,
+      .scroll-area td, .k-sug-row,
+      [style*="font-size:10"], [style*="font-size:11"], [style*="font-size:12"],
+      [style*="font-size:13"], [style*="font-size:14"], [style*="font-size:15"]) {
+    font-size: 16px !important;
+  }
+
+  :is(button, select, textarea, input, .main-header h1, .brand-box, .info-row,
+      .pay-strip > *, .party-card > *, .bill-bar > *, .stat-box > *) {
+    max-inline-size: 100%;
+  }
+
+  :is(button, .badge-pill, .main-header h1) {
+    white-space: normal;
+  }
+
+  input:is([type="checkbox"], [type="radio"]) {
+    inline-size: 44px;
+    block-size: 44px;
+    flex: 0 0 auto;
+    vertical-align: middle;
+  }
+
+  .main-header h1 {
+    min-inline-size: 0;
+    font-size: 17px;
+    overflow: visible;
+  }
+
+  .brand-box .shop-logo,
+  .lock-btn {
+    flex-shrink: 0;
+  }
+
+  .brand-box .shop-logo {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
+  .top-bar {
+    gap: 8px;
+  }
+
+  .site-menu-toggle {
+    display: block;
+  }
+
+  .site-menu-toggle:not([open]) + nav {
+    display: none;
+  }
+
+  .menu-summary {
+    align-content: center;
+    cursor: pointer;
+  }
+
+  .menu-container .menu-summary {
+    padding: 8px 14px;
+    background: #ff9900;
+    border: 1px solid #e68a00;
+    border-radius: 12px;
+    color: #111827;
+    font-weight: 800;
+  }
+
+  .menu-container nav {
+    margin-block-start: 12px;
+  }
+
+  .menu-grid,
+  .top-stats,
+  .tabs-three,
+  .info-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu-grid li:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .menu-grid li a {
+    height: auto;
+    min-height: 50px;
+    padding: 8px;
+  }
+
+  .main-header:has(.site-menu-toggle) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .main-header .header-btns {
+    grid-column: 1 / -1;
+    justify-content: end;
+    flex-wrap: wrap;
+    padding-block-start: 4px;
+  }
+
+  .tabs-row,
+  .sub-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .info-row label {
+    flex: 0 0 6.5rem;
+    white-space: normal;
+  }
+
+  .info-row input {
+    width: 0;
+  }
+
+  .scroll-area td {
+    gap: 6px;
+  }
+
+  .scroll-area tbody td::before {
+    font-size: 16px;
+  }
+
+  .total-row .cell,
+  .sub-row .cell {
+    min-inline-size: 0;
+  }
+
+  .total-row .plus-minus-box {
+    height: auto;
+    padding-block: 4px;
+  }
+
+  .addition-divider-row input {
+    width: 100% !important;
+  }
+
+  .pay-strip > :is(input, select, button) {
+    flex: 1 1 100%;
+    min-width: 0 !important;
+  }
+
+  .stmt-table {
+    min-width: 38rem;
+  }
+
+  .stmt-table strong[onclick] {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  #komalSmartRateBox {
+    left: 8px !important;
+    right: 8px;
+    width: auto !important;
+  }
+
+  .k-sug-row > div {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  :is(#komalThreeDotModal, #komalDeleteModal) > div {
+    max-block-size: 100%;
+    overflow-y: auto;
+  }
+}
+
+@media screen and (max-width: 635px) {
+  .table-scroll-hint {
+    display: block;
+    margin-block-end: 8px;
+  }
+}
+html, body {
+  touch-action: manipulation pinch-zoom !important;
+}

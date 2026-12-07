@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komal Enterprises - Profit Analytics</title>
+<link rel="icon" type="image/jpeg" href="logo.png.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="contacts.css">
+<link rel="stylesheet" href="mobile.css">
+<script src="security.js"></script>
+</head>
+<body>
+<header class="main-header">
+<button type="button" class="nav-pill" onclick="window.history.back()">⬅ Back</button>
+<h1>📈 Profit Analytics</h1>
+<button type="button" class="nav-pill" onclick="window.location.href='index.html'">🏠 Menu</button>
+</header>
+
+<div class="container">
+<div class="stat-box" style="text-align:left; margin-bottom:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+<strong style="color:#9a3412; font-size:13.5px;">📅 तारीख चुनें:</strong>
+<input type="date" id="checkSpecificDate" onchange="checkDateProfit()" style="padding:7px 10px; border:1.5px solid #ff9900; border-radius:8px; font-weight:bold;">
+<button type="button" class="stmt-mini-btn" onclick="selectTodayAnalytics()">आज (Today)</button>
+<button type="button" class="nav-pill" onclick="selectYesterdayAnalytics()">कल (Yesterday)</button>
+</div>
+
+<div class="top-stats">
+<div class="stat-box" style="border-top-color:#16a34a;">
+<small id="selectedDayTitle">आज का मुनाफ़ा (Today)</small>
+<strong id="selectedDayProfit" style="color:#15803d;">₹ 0.00</strong>
+<small id="selectedDaySales" style="margin-top:4px; color:#6b341a;">Sale: ₹ 0.00</small>
+</div>
+<div class="stat-box" style="border-top-color:#16a34a;">
+<small>इस महीने का मुनाफ़ा (This Month)</small>
+<strong id="thisMonthProfit" style="color:#15803d;">₹ 0.00</strong>
+<small id="thisMonthSales" style="margin-top:4px; color:#6b341a;">Sale: ₹ 0.00</small>
+</div>
+<div class="stat-box" style="border-top-color:#2563eb;">
+<small>अब तक का कुल मुनाफ़ा (All Time)</small>
+<strong id="allTimeProfit" style="color:#1d4ed8;">₹ 0.00</strong>
+<small id="allTimeSales" style="margin-top:4px; color:#6b341a;">Total Sale: ₹ 0.00</small>
+</div>
+</div>
+
+<div class="tabs-three">
+<button type="button" class="tab-btn active" id="anTabDaily" onclick="switchAnTab('daily')">📆 Daily (रोज़ाना)</button>
+<button type="button" class="tab-btn" id="anTabMonthly" onclick="switchAnTab('monthly')">📅 Monthly (मासिक)</button>
+<button type="button" class="tab-btn" id="anTabYearly" onclick="switchAnTab('yearly')">🏆 Yearly (वार्षिक)</button>
+</div>
+
+<div id="analyticsBarsArea"></div>
+</div>
+<script>
+let dailyGlobal = {}, monthlyGlobal = {}, yearlyGlobal = {}, activeAnTab = 'daily';
+
+window.addEventListener('DOMContentLoaded', () => {
+  const sales = JSON.parse(localStorage.getItem('komal_sales_history')) || [];
+  const purchases = JSON.parse(localStorage.getItem('komal_Purchase_history')) || [];
+  const stock = JSON.parse(localStorage.getItem('komal_stock_v2')) || [];
+
+  const buyRateMap = {};
+  purchases.forEach(b => (b.items || []).forEach(it => {
+    if (!it.isDivider && it.name) buyRateMap[it.name.trim().toLowerCase()] = parseFloat(it.rate) || 0;
+  }));
+  stock.forEach(s => {
+    if (parseFloat(s.buyRate) > 0) buyRateMap[s.name.trim().toLowerCase()] = parseFloat(s.buyRate);
+  });
+
+  let allSales = 0, allProfit = 0;
+
+  sales.forEach(bill => {
+    const dStr = bill.date || 'Unknown';
+    const mStr = dStr.length >= 7 ? dStr.slice(0, 7) : 'Unknown';
+    const yStr = dStr.length >= 4 ? dStr.slice(0, 4) : 'Unknown';
+    const bSale = parseFloat(String(bill.grandTotal || '0').replace(/[₹,]/g, '').trim()) || 0;
+    let bProfit = 0;
+
+    (bill.items || []).forEach(it => {
+      if (it.isDivider) return;
+      const buy = buyRateMap[String(it.name || '').trim().toLowerCase()] || 0;
+      const sell = parseFloat(it.rate) || 0;
+      const qty = parseFloat(it.qty) || 0;
+      if (buy > 0) bProfit += (sell - buy) * qty;
+    });
+
+    allSales += bSale;
+    allProfit += bProfit;
+
+    [[dailyGlobal, dStr], [monthlyGlobal, mStr], [yearlyGlobal, yStr]].forEach(([obj, k]) => {
+      if (!obj[k]) obj[k] = { sale: 0, profit: 0, purchase: 0 };
+      obj[k].sale += bSale;
+      obj[k].profit += bProfit;
+    });
+  });
+
+  purchases.forEach(bill => {
+    const dStr = bill.date || 'Unknown';
+    const mStr = dStr.length >= 7 ? dStr.slice(0, 7) : 'Unknown';
+    const yStr = dStr.length >= 4 ? dStr.slice(0, 4) : 'Unknown';
+    const bPur = parseFloat(String(bill.grandTotal || '0').replace(/[₹,]/g, '').trim()) || 0;
+
+    [[dailyGlobal, dStr], [monthlyGlobal, mStr], [yearlyGlobal, yStr]].forEach(([obj, k]) => {
+      if (!obj[k]) obj[k] = { sale: 0, profit: 0, purchase: 0 };
+      obj[k].purchase += bPur;
+    });
+  });
+
+  const now = new Date();
+  const thisMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const tm = monthlyGlobal[thisMonthKey] || { sale: 0, profit: 0 };
+
+  document.getElementById('thisMonthProfit').innerText = '₹ ' + tm.profit.toFixed(2);
+  document.getElementById('thisMonthSales').innerText = 'Sale: ₹ ' + tm.sale.toFixed(2);
+  document.getElementById('allTimeProfit').innerText = '₹ ' + allProfit.toFixed(2);
+  document.getElementById('allTimeSales').innerText = 'Total Sale: ₹ ' + allSales.toFixed(2);
+
+  selectTodayAnalytics();
+  renderAnBars();
+});
+
+function selectTodayAnalytics() {
+  const d = new Date();
+  const s = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  document.getElementById('checkSpecificDate').value = s;
+  checkDateProfit('आज का मुनाफ़ा (Today)');
+}
+
+function selectYesterdayAnalytics() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const s = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  document.getElementById('checkSpecificDate').value = s;
+  checkDateProfit('कल का मुनाफ़ा (Yesterday)');
+}
+
+function checkDateProfit(label = null) {
+  const d = document.getElementById('checkSpecificDate').value;
+  const info = dailyGlobal[d] || { sale: 0, profit: 0 };
+  document.getElementById('selectedDayTitle').innerText = label || `तारीख ${d} का मुनाफ़ा`;
+  document.getElementById('selectedDayProfit').innerText = '₹ ' + info.profit.toFixed(2);
+  document.getElementById('selectedDaySales').innerText = 'Sale: ₹ ' + info.sale.toFixed(2);
+}
+
+function switchAnTab(t) {
+  activeAnTab = t;
+  document.getElementById('anTabDaily').classList.toggle('active', t === 'daily');
+  document.getElementById('anTabMonthly').classList.toggle('active', t === 'monthly');
+  document.getElementById('anTabYearly').classList.toggle('active', t === 'yearly');
+  renderAnBars();
+}
+
+function renderAnBars() {
+  const dataObj = activeAnTab === 'daily' ? dailyGlobal : (activeAnTab === 'monthly' ? monthlyGlobal : yearlyGlobal);
+  const keys = Object.keys(dataObj).sort().reverse();
+  const box = document.getElementById('analyticsBarsArea');
+
+  if (keys.length === 0) {
+    box.innerHTML = '<div style="background:#fdf4ef; border:1.5px solid #f3c3a0; border-radius:12px; padding:25px; text-align:center; color:#7c2d12; font-weight:bold;">अभी कोई रिकॉर्ड उपलब्ध नहीं है।</div>';
+    return;
+  }
+
+  box.innerHTML = keys.map(k => {
+    const it = dataObj[k];
+    return `
+      <div class="bill-bar" style="cursor:default; border-left-color:#16a34a;">
+        <div>
+          <div style="font-size:15.5px; font-weight:bold; color:#291004;">📅 ${k}</div>
+          <div style="font-size:12.5px; color:#6b341a; margin-top:3px;">
+            🛒 कुल बिक्री: <strong>₹ ${it.sale.toFixed(2)}</strong> | 📦 कुल खरीदी: <strong>₹ ${it.purchase.toFixed(2)}</strong>
+          </div>
+        </div>
+        <div>
+          <span class="badge-pill badge-clear">मुनाफ़ा: ₹ ${it.profit.toFixed(2)}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+</script>
+<script src="shortcuts.js"></script>
+<script src="undo.js"></script>
+<script src="cloud-sync.js"></script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komal Enterprises - Stock Manager</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="contacts.css">
+<link rel="stylesheet" href="mobile.css">
+<script src="security.js"></script>
+</head>
+<body>
+<header class="main-header">
+  <button type="button" class="nav-pill" onclick="window.history.back()">⬅ Back</button>
+  <h1>📦 Stock Manager</h1>
+  <button type="button" class="nav-pill" onclick="window.location.href='index.html'">🏠 Menu</button>
+</header>
+
+<div class="container">
+  <div class="top-stats">
+    <div class="stat-box"><small>कुल प्रोडक्ट (Items)</small><strong id="stItemCount">0</strong></div>
+    <div class="stat-box" style="border-top-color:#2563eb;"><small>गोदाम स्टॉक वैल्यू</small><strong id="stStockValue" style="color:#1d4ed8;">₹ 0.00</strong></div>
+    <div class="stat-box" style="border-top-color:#dc2626;"><small>कम स्टॉक (Low Stock)</small><strong id="stLowCount" style="color:#dc2626;">0</strong></div>
+  </div>
+
+  <div class="stat-box" style="text-align:left; margin-bottom:14px;">
+    <strong style="font-size:13.5px; color:#9a3412; display:block; margin-bottom:8px;">➕ नया प्रोडक्ट जोड़ें या स्टॉक अपडेट करें:</strong>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:8px;">
+      <input type="text" id="newItemName" placeholder="प्रोडक्ट का नाम" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
+      <input type="text" id="newItemUnit" placeholder="Unit (Pcs/Kg/Box)" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
+      <input type="number" id="newItemQty" placeholder="Quantity" min="0" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
+      <input type="number" id="newItemBuy" placeholder="Purchase Rate (₹)" min="0" step="0.01" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
+      <input type="number" id="newItemSell" placeholder="Selling Rate (₹)" min="0" step="0.01" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
+      <button type="button" class="stmt-mini-btn" style="padding:9px; font-size:13px;" onclick="saveStockItem()">💾 Save Stock</button>
+    </div>
+  </div>
+
+  <input type="text" id="stockSearch" class="search-bar" placeholder="🔍 प्रोडक्ट का नाम खोजें..." oninput="renderStock()">
+  <div id="stockListContainer"></div>
+</div>
+<script>
+const STOCK_KEY = 'komal_stock_v2';
+function normName(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+window.addEventListener('DOMContentLoaded', () => renderStock());
+
+function saveStockItem() {
+  const name = document.getElementById('newItemName').value.trim().replace(/\s+/g, ' ');
+  const unit = document.getElementById('newItemUnit').value.trim() || 'Pcs';
+  const qty = parseFloat(document.getElementById('newItemQty').value) || 0;
+  const buyRate = parseFloat(document.getElementById('newItemBuy').value) || 0;
+  const sellRate = parseFloat(document.getElementById('newItemSell').value) || buyRate;
+
+  if (!name) { alert('⚠️ कृपया प्रोडक्ट का नाम लिखें!'); return; }
+  let stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+  const existing = stock.find(s => normName(s.name) === normName(name));
+  if (existing) {
+    existing.qty = (parseFloat(existing.qty) || 0) + qty;
+    existing.unit = unit;
+    if (buyRate > 0) {
+      if (existing.buyRate && existing.buyRate !== buyRate) existing.oldBuyRate = existing.buyRate;
+      existing.buyRate = buyRate;
+    }
+    if (sellRate > 0) existing.sellRate = sellRate;
+  } else {
+    stock.push({ id: Date.now(), name, unit, qty, buyRate, oldBuyRate: buyRate, sellRate });
+  }
+  localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
+  document.getElementById('newItemName').value = '';
+  document.getElementById('newItemUnit').value = '';
+  document.getElementById('newItemQty').value = '';
+  document.getElementById('newItemBuy').value = '';
+  document.getElementById('newItemSell').value = '';
+  renderStock();
+}
+
+function renderStock() {
+  const stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+  const q = normName(document.getElementById('stockSearch').value);
+  let totVal = 0, lowCnt = 0;
+
+  stock.forEach(s => {
+    const qty = parseFloat(s.qty) || 0;
+    const buy = parseFloat(s.buyRate) || 0;
+    totVal += qty * buy;
+    if (qty <= 5) lowCnt++;
+  });
+
+  document.getElementById('stItemCount').innerText = stock.length;
+  document.getElementById('stStockValue').innerText = '₹ ' + totVal.toFixed(2);
+  document.getElementById('stLowCount').innerText = lowCnt;
+
+  const filtered = stock.filter(s => q === '' || normName(s.name).includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+  const box = document.getElementById('stockListContainer');
+  if (filtered.length === 0) {
+    box.innerHTML = '<div style="background:#fdf4ef; border:1.5px solid #f3c3a0; border-radius:12px; padding:25px; text-align:center; color:#7c2d12; font-weight:bold;">गोदाम में कोई प्रोडक्ट नहीं मिला।</div>';
+    return;
+  }
+
+  box.innerHTML = filtered.map(s => {
+    const qty = parseFloat(s.qty) || 0;
+    const isLow = qty <= 5;
+    const oldR = s.oldBuyRate && s.oldBuyRate !== s.buyRate ? ` | पुराना खरीद रेट: ₹${parseFloat(s.oldBuyRate).toFixed(2)}` : '';
+    return `
+      <div class="bill-bar ${isLow ? 'udhar-bar' : 'cash-bar'}" style="cursor:default;">
+        <div>
+          <div style="font-size:15.5px; font-weight:bold; color:#291004;">📦 ${s.name}</div>
+          <div style="font-size:12.5px; color:#6b341a; margin-top:3px;">
+            खरीद रेट: <strong>₹${(parseFloat(s.buyRate) || 0).toFixed(2)}</strong>${oldR} | बिक्री रेट: <strong style="color:#15803d;">₹${(parseFloat(s.sellRate) || 0).toFixed(2)}</strong>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="badge-pill ${isLow ? 'badge-due' : 'badge-clear'}">${isLow ? '⚠️ कम स्टॉक: ' : '✔ स्टॉक: '}${qty} ${s.unit || 'Pcs'}</span>
+          <button type="button" class="stmt-mini-btn" onclick="editStockQty('${s.id}')">✏️ बदलें</button>
+          <button type="button" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:5px 9px; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="deleteStockItem('${s.id}')">🗑</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function editStockQty(id) {
+  let stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+  const item = stock.find(s => String(s.id) === String(id));
+  if (!item) return;
+  const newQ = prompt(`"${item.name}" की नई Quantity डालें:`, item.qty);
+  if (newQ === null) return;
+  const newSell = prompt(`"${item.name}" का नया Selling Rate (₹) डालें:`, item.sellRate);
+  if (newSell === null) return;
+  item.qty = parseFloat(newQ) || 0;
+  item.sellRate = parseFloat(newSell) || 0;
+  localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
+  renderStock();
+}
+
+function deleteStockItem(id) {
+  let stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+  stock = stock.filter(s => String(s.id) !== String(id));
+  localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
+  renderStock();
+}
+</script>
+<script src="shortcuts.js"></script>
+<script src="undo.js"></script>
+<script src="cloud-sync.js"></script>
+</body>
+</html>

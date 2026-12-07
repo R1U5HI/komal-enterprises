@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komal Enterprises - Party Account & Statement</title>
+<link rel="icon" type="image/jpeg" href="logo.png.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="contacts.css">
+<link rel="stylesheet" href="mobile.css">
+<script src="security.js"></script>
+</head>
+<body>
+<header class="main-header">
+<button type="button" class="nav-pill" onclick="window.history.back()">⬅ Back</button>
+<h1>📒 Party Account</h1>
+<button type="button" class="nav-pill" onclick="window.location.href='index.html'">🏠 Menu</button>
+</header>
+
+<div class="container">
+<div class="stat-box" style="text-align:left; margin-bottom:12px; padding:10px 12px;">
+<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+<select id="quickTypeSel" onchange="populateQuickPartySelect()" style="padding:8px 10px; border:1.5px solid #ff9900; border-radius:8px; font-weight:bold; background:#fff; color:#291004;">
+<option value="customer">👥 Customer</option>
+<option value="supplier">🏭 Supplier</option>
+</select>
+<select id="quickPartySel" onchange="onQuickPartyChange()" style="flex:1; min-width:200px; padding:8px 10px; border:1.5px solid #ff9900; border-radius:8px; font-weight:bold; background:#fff; color:#291004;">
+<option value="">-- पार्टी चुनें --</option>
+</select>
+</div>
+</div>
+
+<div class="stat-box" style="text-align:left; margin-bottom:12px;">
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+<div>
+<span id="roleBadge" style="font-size:11px; font-weight:bold; background:#ffedd5; color:#9a3412; padding:2px 8px; border-radius:6px;">CUSTOMER ACCOUNT</span>
+<h2 id="custNameTitle" style="font-size:21px; color:#291004; margin-top:4px;">पार्टी चुनें</h2>
+<div id="custAliasText" style="font-size:12px; color:#b45309; font-weight:bold; margin-top:2px;"></div>
+<div id="custMetaText" style="font-size:13px; color:#6b341a; margin-top:3px;"></div>
+</div>
+<button type="button" class="stmt-mini-btn" style="padding:9px 14px; font-size:13px;" onclick="openFullPartyStatement()">📄 पूरा Statement खोलें</button>
+</div>
+</div>
+
+<div class="top-stats">
+<div class="stat-box"><small>कुल बिल रकम</small><strong id="accTotalBill">₹ 0.00</strong></div>
+<div class="stat-box" style="border-top-color:#16a34a;"><small>कुल जमा / भुगतान</small><strong id="accTotalPaid" style="color:#16a34a;">₹ 0.00</strong></div>
+<div class="stat-box" style="border-top-color:#dc2626;"><small>बाकी उधार बैलेंस</small><strong id="accTotalDue" style="color:#dc2626;">₹ 0.00</strong></div>
+</div>
+
+<div class="tabs-three">
+<button type="button" class="tab-btn active" id="tabUdhar" onclick="switchBillTab('udhar')">🔴 उधार बिल (<span id="cntUdhar">0</span>)</button>
+<button type="button" class="tab-btn" id="tabClearUdhar" onclick="switchBillTab('clear_udhar')">🟢 क्लियर उधार (<span id="cntClearUdhar">0</span>)</button>
+<button type="button" class="tab-btn" id="tabCash" onclick="switchBillTab('cash')">💵 Cash / Online (<span id="cntCash">0</span>)</button>
+</div>
+
+<div id="billsListArea"></div>
+</div>
+<script>
+const PAYMENTS_KEY = 'komal_khata_payments';
+let activeMode = 'customer';
+let activePartyKey = '';
+let activeBillTab = 'udhar';
+let loadedParty = null;
+
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  activeMode = params.get('type') === 'supplier' ? 'supplier' : 'customer';
+  activePartyKey = params.get('party') || '';
+  document.getElementById('quickTypeSel').value = activeMode;
+  populateQuickPartySelect();
+  if (activePartyKey) {
+    document.getElementById('quickPartySel').value = activePartyKey;
+    loadPartyAccount();
+  }
+});
+
+function parseAmt(val) {
+  if (typeof val === 'number') return val;
+  return parseFloat(String(val || '0').replace(/[₹,]/g, '').trim()) || 0;
+}
+
+function buildAllParties(mode) {
+  const histKey = mode === 'customer' ? 'komal_sales_history' : 'komal_Purchase_history';
+  const defaultName = mode === 'customer' ? 'Cash Customer' : 'Cash Supplier';
+  const bills = JSON.parse(localStorage.getItem(histKey)) || [];
+  const payments = (JSON.parse(localStorage.getItem(PAYMENTS_KEY)) || []).filter(p => p.type === mode);
+  const map = {};
+  const phoneToKey = {};
+  const nameToKey = {};
+
+  function resolveKey(rawName, rawMobile, rawAddress) {
+    const cleanName = String(rawName || defaultName).trim().toLowerCase();
+    const cleanPhone = String(rawMobile || '').replace(/[^0-9]/g, '').slice(-10);
+    const cleanAddr = String(rawAddress || '').trim().toLowerCase();
+    if (cleanPhone.length === 10 && phoneToKey[cleanPhone]) return phoneToKey[cleanPhone];
+    if (nameToKey[cleanName]) {
+      const ex = map[nameToKey[cleanName]];
+      const exPh = String(ex.mobile || '').replace(/[^0-9]/g, '').slice(-10);
+      if (!cleanPhone || !exPh || cleanPhone === exPh) {
+        if (cleanPhone.length === 10) phoneToKey[cleanPhone] = nameToKey[cleanName];
+        return nameToKey[cleanName];
+      }
+    }
+    const nk = cleanPhone.length === 10 ? ('ph_' + cleanPhone) : (cleanAddr ? cleanName + '_' + cleanAddr : cleanName);
+    if (cleanPhone.length === 10) phoneToKey[cleanPhone] = nk;
+    nameToKey[cleanName] = nk;
+    return nk;
+  }
+
+  bills.forEach(b => {
+    const name = (b.partyName || defaultName).trim();
+    const key = resolveKey(name, b.partyMobile, b.partyAddress);
+    if (!map[key]) {
+      map[key] = { key, name, aliases: new Set([name]), mobile: b.partyMobile || '', address: b.partyAddress || '', bills: [], payments: [] };
+    } else {
+      map[key].aliases.add(name);
+      if (/[\u0900-\u097F]/.test(name)) map[key].name = name;
+      if (b.partyMobile && !map[key].mobile) map[key].mobile = b.partyMobile;
+      if (b.partyAddress && !map[key].address) map[key].address = b.partyAddress;
+    }
+    map[key].bills.push(b);
+  });
+
+  payments.forEach(p => {
+    const name = (p.partyName || defaultName).trim();
+    const key = resolveKey(name, p.partyMobile, p.partyAddress);
+    if (!map[key]) {
+      map[key] = { key, name, aliases: new Set([name]), mobile: p.partyMobile || '', address: p.partyAddress || '', bills: [], payments: [] };
+    }
+    map[key].payments.push(p);
+  });
+
+  return map;
+}
+
+function populateQuickPartySelect() {
+  activeMode = document.getElementById('quickTypeSel').value;
+  const map = buildAllParties(activeMode);
+  const list = Object.values(map).sort((a, b) => a.name.localeCompare(b.name));
+  const sel = document.getElementById('quickPartySel');
+  sel.innerHTML = '<option value="">-- पार्टी चुनें (' + list.length + ') --</option>' +
+    list.map(p => `<option value="${p.key}">${p.name} ${p.mobile ? '(' + p.mobile + ')' : ''}</option>`).join('');
+  if (!activePartyKey && list.length > 0) {
+    activePartyKey = list[0].key;
+    sel.value = activePartyKey;
+    loadPartyAccount();
+  }
+}
+
+function onQuickPartyChange() {
+  activePartyKey = document.getElementById('quickPartySel').value;
+  if (activePartyKey) loadPartyAccount();
+}
+function loadPartyAccount() {
+  const map = buildAllParties(activeMode);
+  const party = map[activePartyKey] || Object.values(map).find(p =>
+    p.name.trim().toLowerCase() === activePartyKey.trim().toLowerCase() ||
+    Array.from(p.aliases).some(a => a.trim().toLowerCase() === activePartyKey.trim().toLowerCase())
+  );
+  if (!party) return;
+
+  activePartyKey = party.key;
+  document.getElementById('quickPartySel').value = activePartyKey;
+  document.getElementById('roleBadge').innerText = activeMode === 'customer' ? '👥 CUSTOMER ACCOUNT' : '🏭 SUPPLIER ACCOUNT';
+  document.getElementById('custNameTitle').innerText = party.name;
+  const others = Array.from(party.aliases).filter(n => n !== party.name);
+  document.getElementById('custAliasText').innerText = others.length > 0 ? `अन्य भाषा में दर्ज: ${others.join(', ')}` : '';
+  document.getElementById('custMetaText').innerText = `${party.mobile ? '📞 मोबाइल: ' + party.mobile : '📞 मोबाइल नहीं'} ${party.address ? ' | 📍 पता: ' + party.address : ''}`;
+
+  let totalBill = 0, totalPaid = 0;
+  let generalPool = [];
+  const specPool = {};
+
+  party.payments.forEach(p => {
+    const amt = parseAmt(p.amount);
+    totalPaid += amt;
+    const noteMatch = String(p.note || '').match(/\b(\d+)\b/);
+    const linked = (p.targetBillNo && p.targetBillNo !== 'AUTO') ? String(p.targetBillNo) : (noteMatch ? noteMatch[0] : null);
+    if (linked) {
+      if (!specPool[linked]) specPool[linked] = [];
+      specPool[linked].push({ ...p, rem: amt });
+    } else {
+      generalPool.push({ ...p, rem: amt });
+    }
+  });
+
+  const sortedBills = [...party.bills].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (parseInt(a.billNo) || 0) - (parseInt(b.billNo) || 0));
+  party.udharList = [];
+  party.clearUdharList = [];
+  party.cashList = [];
+
+  sortedBills.forEach(b => {
+    const amt = parseAmt(b.grandTotal);
+    const directPaid = (b.paidAmount !== undefined && b.paidAmount !== '') ? parseAmt(b.paidAmount) : amt;
+    totalBill += amt;
+    totalPaid += directPaid;
+
+    const wasUdharBill = (b.paymentMode === 'Udhar' || b.paymentMode === 'Credit' || directPaid < amt - 0.01);
+    if (!wasUdharBill) {
+      party.cashList.push({ ...b, amt });
+      return;
+    }
+
+    let dueLeft = Math.max(0, amt - directPaid);
+    const stmtLogs = [];
+    if (directPaid > 0) stmtLogs.push(`बिल के समय जमा: ₹${directPaid.toFixed(2)} (${b.date})`);
+
+    (specPool[String(b.billNo)] || []).forEach(p => {
+      if (dueLeft > 0.01 && p.rem > 0.01) {
+        const used = Math.min(dueLeft, p.rem);
+        p.rem -= used;
+        dueLeft -= used;
+        stmtLogs.push(`${p.date}: जमा ₹${used.toFixed(2)} (${p.mode})`);
+      }
+    });
+
+    generalPool.forEach(p => {
+      if (dueLeft > 0.01 && p.rem > 0.01) {
+        const used = Math.min(dueLeft, p.rem);
+        p.rem -= used;
+        dueLeft -= used;
+        stmtLogs.push(`${p.date}: जमा ₹${used.toFixed(2)} (${p.mode})`);
+      }
+    });
+
+    if (dueLeft > 0.01) party.udharList.push({ ...b, amt, dueLeft, stmtLogs });
+    else party.clearUdharList.push({ ...b, amt, stmtLogs });
+  });
+
+  const netDue = Math.max(0, totalBill - totalPaid);
+  document.getElementById('accTotalBill').innerText = '₹ ' + totalBill.toFixed(2);
+  document.getElementById('accTotalPaid').innerText = '₹ ' + totalPaid.toFixed(2);
+  document.getElementById('accTotalDue').innerText = '₹ ' + netDue.toFixed(2);
+  document.getElementById('cntUdhar').innerText = party.udharList.length;
+  document.getElementById('cntClearUdhar').innerText = party.clearUdharList.length;
+  document.getElementById('cntCash').innerText = party.cashList.length;
+
+  loadedParty = party;
+  renderBillTab();
+}
+
+function switchBillTab(tab) {
+  activeBillTab = tab;
+  document.getElementById('tabUdhar').classList.toggle('active', tab === 'udhar');
+  document.getElementById('tabClearUdhar').classList.toggle('active', tab === 'clear_udhar');
+  document.getElementById('tabCash').classList.toggle('active', tab === 'cash');
+  renderBillTab();
+}
+
+function renderBillTab() {
+  if (!loadedParty) return;
+  const area = document.getElementById('billsListArea');
+
+  if (activeBillTab === 'udhar') {
+    if (loadedParty.udharList.length === 0) {
+      area.innerHTML = '<div style="background:#fdf4ef; border:1.5px solid #f3c3a0; border-radius:12px; padding:24px; text-align:center; color:#15803d; font-weight:bold;">🎉 अभी इस पार्टी पर कोई उधार बिल बाकी नहीं है!</div>';
+      return;
+    }
+    area.innerHTML = [...loadedParty.udharList].reverse().map(b => `
+      <div class="bill-bar udhar-bar" onclick="openOriginalBill('${b.id}')">
+        <div>
+          <div style="font-size:15px; font-weight:bold; color:#291004;">🧾 बिल नं. #${b.billNo} ${b.supplierBillNo ? '<small>(Supp: ' + b.supplierBillNo + ')</small>' : ''}</div>
+          <div style="font-size:12.5px; color:#6b341a; margin-top:3px;">📅 तारीख: ${b.date} | कुल बिल: ₹ ${b.amt.toFixed(2)}</div>
+          <div style="font-size:12px; color:#dc2626; font-weight:bold; margin-top:2px;">बाकी उधार: ₹ ${b.dueLeft.toFixed(2)}</div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+          <span class="badge-pill badge-due">🔴 उधार बाकी</span>
+          <button type="button" class="stmt-mini-btn" onclick="event.stopPropagation(); openBillStatement('${b.billNo}')">📄 Statement</button>
+        </div>
+      </div>
+    `).join('');
+  } else if (activeBillTab === 'clear_udhar') {
+    if (loadedParty.clearUdharList.length === 0) {
+      area.innerHTML = '<div style="background:#fdf4ef; border:1.5px solid #f3c3a0; border-radius:12px; padding:24px; text-align:center; color:#7c2d12; font-weight:bold;">अभी कोई क्लियर हुआ उधार बिल नहीं है।</div>';
+      return;
+    }
+    area.innerHTML = [...loadedParty.clearUdharList].reverse().map(b => `
+      <div class="bill-bar clear-udhar-bar" onclick="openOriginalBill('${b.id}')">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <div style="font-size:15px; font-weight:bold; color:#291004;">🧾 बिल नं. #${b.billNo} ${b.supplierBillNo ? '<small>(Supp: ' + b.supplierBillNo + ')</small>' : ''}</div>
+            <div style="font-size:12.5px; color:#6b341a; margin-top:2px;">📅 तारीख: ${b.date} | कुल रकम: ₹ ${b.amt.toFixed(2)}</div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+            <span class="badge-pill badge-clear">✔ उधार क्लियर</span>
+            <button type="button" class="stmt-mini-btn" onclick="event.stopPropagation(); openBillStatement('${b.billNo}')">📄 Statement</button>
+          </div>
+        </div>
+        <div class="stmt-breakdown">
+          <strong>📑 Statement-wise हिसाब:</strong> ${b.stmtLogs.length > 0 ? b.stmtLogs.join(' ➔ ') : 'पूरा उधार चुकता ✔'}
+        </div>
+      </div>
+    `).join('');
+  } else {
+    if (loadedParty.cashList.length === 0) {
+      area.innerHTML = '<div style="background:#fdf4ef; border:1.5px solid #f3c3a0; border-radius:12px; padding:24px; text-align:center; color:#7c2d12; font-weight:bold;">अभी कोई Cash या Online बिल नहीं है।</div>';
+      return;
+    }
+    area.innerHTML = [...loadedParty.cashList].reverse().map(b => `
+      <div class="bill-bar cash-bar" onclick="openOriginalBill('${b.id}')">
+        <div>
+          <div style="font-size:15px; font-weight:bold; color:#291004;">🧾 बिल नं. #${b.billNo} ${b.supplierBillNo ? '<small>(Supp: ' + b.supplierBillNo + ')</small>' : ''}</div>
+          <div style="font-size:12.5px; color:#6b341a; margin-top:3px;">📅 तारीख: ${b.date} | कुल रकम: ₹ ${b.amt.toFixed(2)}</div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+          <span class="badge-pill badge-cash">💵 ${b.paymentMode || 'Cash'}</span>
+          <button type="button" class="stmt-mini-btn" onclick="event.stopPropagation(); openBillStatement('${b.billNo}')">📄 Statement</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function openOriginalBill(billId) {
+  const histKey = activeMode === 'customer' ? 'komal_sales_history' : 'komal_Purchase_history';
+  const targetPage = activeMode === 'customer' ? 'sales.html' : 'Purchase.html';
+  const bills = JSON.parse(localStorage.getItem(histKey)) || [];
+  const found = bills.find(b => String(b.id) === String(billId));
+  if (found) {
+    localStorage.setItem('komal_view_bill', JSON.stringify(found));
+    window.location.href = targetPage;
+  } else {
+    alert('⚠️ यह बिल हिस्ट्री में नहीं मिला!');
+  }
+}
+
+function openBillStatement(billNo) {
+  window.location.href = `statement-view.html?type=${activeMode}&party=${encodeURIComponent(activePartyKey)}&bill=${encodeURIComponent(billNo)}`;
+}
+
+function openFullPartyStatement() {
+  window.location.href = `statement-view.html?type=${activeMode}&party=${encodeURIComponent(activePartyKey)}`;
+}
+function downloadStatementPDF() {
+  if (typeof html2pdf === 'undefined') {
+    window.print();
+    return;
+  }
+  const area = document.getElementById('statementArea') || document.body;
+  const party = (document.getElementById('stPartyName')?.innerText || 'Statement').trim().replace(/\s+/g, '_');
+
+  const tempStyle = document.createElement('style');
+  tempStyle.innerHTML = `.no-print, button { display: none !important; } #statementArea { width: 780px !important; background: #ffffff !important; }`;
+  document.head.appendChild(tempStyle);
+
+  html2pdf(area, {
+    margin: 6,
+    filename: `${party}_Khata_Statement.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  });
+
+  setTimeout(() => { tempStyle.remove(); }, 2000);
+}
+// statement-view.html में Print / Save as PDF करते समय अपने आप पार्टी का नाम सेट करेगा
+function setExactStatementFileName() {
+  const params = new URLSearchParams(window.location.search);
+  let rawParty = params.get('party') || '';
+
+  // अगर URL में ph_9876543210 है, तो स्क्रीन पर दिख रहे असली नाम को उठाएं
+  if (!rawParty || rawParty.startsWith('ph_')) {
+    const titleEl = document.querySelector('#statementArea h2, #statementArea h3, #statementArea strong, .party-name, .st-party-name');
+    if (titleEl && titleEl.innerText) {
+      rawParty = titleEl.innerText.trim().split('\n')[0];
+    }
+  }
+
+  const cleanName = decodeURIComponent(rawParty || 'Party')
+    .trim()
+    .replace(/[^a-zA-Z0-9\u0900-\u097F]+/g, '_');
+
+  document.title = cleanName + '_Statement';
+}
+
+window.addEventListener('beforeprint', setExactStatementFileName);
+document.addEventListener('click', function(e) {
+  const btn = e.target && e.target.closest('button');
+  if (btn && /print|pdf/i.test(btn.innerText)) {
+    setExactStatementFileName();
+  }
+}, true);
+
+
+</script>
+<script src="shortcuts.js"></script>
+<script src="undo.js"></script>
+<script src="cloud-sync.js"></script>
+<script src="html2pdf.bundle.min.js"></script>
+</body>
+</html>

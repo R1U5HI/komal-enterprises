@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komal Enterprises - Business Overview</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="contacts.css">
+<link rel="stylesheet" href="mobile.css">
+<script src="security.js"></script>
+</head>
+<body>
+<header class="main-header">
+  <button type="button" class="nav-pill" onclick="window.history.back()">⬅ Back</button>
+  <h1>📊 Business Overview</h1>
+  <button type="button" class="nav-pill" onclick="window.location.href='index.html'">🏠 Menu</button>
+</header>
+
+<div class="container">
+  <div class="stat-box" style="text-align:left; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div>
+      <div style="font-size:12px; font-weight:bold; color:#ea580c;">KOMAL ENTERPRISES — LIVE DASHBOARD</div>
+      <h2 style="font-size:19px; color:#291004; margin-top:2px;">व्यापार का हर पल का Live हिसाब</h2>
+    </div>
+    <button type="button" class="stmt-mini-btn" style="padding:9px 14px; font-size:13px;" onclick="window.location.href='analytics.html'">📈 Daily / Monthly Report ➔</button>
+  </div>
+
+  <div class="stat-box" style="text-align:left; margin-bottom:14px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <strong style="font-size:13.5px; color:#9a3412;">📅 आज / हफ़्ता / कस्टम तारीख का Live हिसाब:</strong>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="stmt-mini-btn" onclick="setOverviewRange('today')">आज (Today)</button>
+        <button type="button" class="stmt-mini-btn" onclick="setOverviewRange('week')">इस हफ़्ते (This Week)</button>
+        <button type="button" class="stmt-mini-btn" onclick="setOverviewRange('month')">इस महीने (This Month)</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input type="date" id="ovFromDate" onchange="calculateCustomOverview()" style="padding:7px 9px; border:1.5px solid #ff9900; border-radius:8px; font-weight:bold;">
+      <span style="font-weight:bold; color:#7c2d12;">से</span>
+      <input type="date" id="ovToDate" onchange="calculateCustomOverview()" style="padding:7px 9px; border:1.5px solid #ff9900; border-radius:8px; font-weight:bold;">
+      <div style="margin-left:auto; display:flex; gap:12px; flex-wrap:wrap; font-size:13.5px; font-weight:bold;">
+        <span style="color:#15803d;">बिक्री: <span id="ovRangeSale">₹ 0.00</span></span>
+        <span style="color:#7c2d12;">बिके माल की लागत: <span id="ovRangeCost">₹ 0.00</span></span>
+        <span style="color:#ea580c;">Live मुनाफ़ा: <span id="ovRangeProfit">₹ 0.00</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="top-stats">
+    <div class="stat-box" style="border-top-color:#16a34a;">
+      <small>कुल बिक्री (Total Sales)</small>
+      <strong id="ovTotalSales" style="color:#15803d;">₹ 0.00</strong>
+    </div>
+    <div class="stat-box" style="border-top-color:#6366f1;">
+      <small>बिके हुए माल की लागत (Sold Cost)</small>
+      <strong id="ovSoldCost" style="color:#4338ca;">₹ 0.00</strong>
+    </div>
+    <div class="stat-box" style="border-top-color:#ff9900;">
+      <small>असली शुद्ध मुनाफ़ा (Live Net Profit)</small>
+      <strong id="ovNetProfit" style="color:#9a3412;">₹ 0.00</strong>
+    </div>
+  </div>
+
+  <div class="top-stats">
+    <div class="stat-box" style="border-top-color:#8b5cf6;">
+      <small>व्यापार में कुल लगी पूंजी (Total Investment)</small>
+      <strong id="ovTotalInvestment" style="color:#6d28d9;">₹ 0.00</strong>
+    </div>
+    <div class="stat-box" style="border-top-color:#0d9488;">
+      <small>गोदाम में बचा स्टॉक पूंजी (Stock Value)</small>
+      <strong id="ovStockVal" style="color:#0f766e;">₹ 0.00</strong>
+    </div>
+    <div class="stat-box" style="border-top-color:#2563eb;">
+      <small>कुल खरीदी टर्नओवर (Total Purchase)</small>
+      <strong id="ovTotalPurchase" style="color:#1d4ed8;">₹ 0.00</strong>
+    </div>
+  </div>
+
+  <div class="top-stats">
+    <div class="stat-box" style="border-top-color:#dc2626;">
+      <small>ग्राहकों से लेना बाकी (Customer Due)</small>
+      <strong id="ovCustDue" style="color:#dc2626;">₹ 0.00</strong>
+    </div>
+    <div class="stat-box" style="border-top-color:#b45309;">
+      <small>सप्लायर को देना बाकी (Supplier Due)</small>
+      <strong id="ovSuppDue" style="color:#b45309;">₹ 0.00</strong>
+    </div>
+  </div>
+
+  <div class="stat-box" style="text-align:left;">
+    <strong style="font-size:14px; color:#9a3412; display:block; margin-bottom:10px;">⚡ तेज़ नेविगेशन (Quick Links):</strong>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+      <button type="button" class="tab-btn" onclick="window.location.href='analytics.html'">📅 Daily / Weekly Report</button>
+      <button type="button" class="tab-btn" onclick="window.location.href='contacts.html'">📇 Contacts & उधार लिस्ट</button>
+      <button type="button" class="tab-btn" onclick="window.location.href='stock.html'">📦 Stock Manager</button>
+      <button type="button" class="tab-btn" onclick="window.location.href='record.html'">📜 Clear Record</button>
+    </div>
+  </div>
+</div>
+<script>
+const SALES_KEY = 'komal_sales_history';
+const PUR_KEY = 'komal_Purchase_history';
+const STOCK_KEY = 'komal_stock_v2';
+const PAYMENTS_KEY = 'komal_khata_payments';
+
+function normName(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+function parseAmt(v) {
+  if (typeof v === 'number') return v;
+  return parseFloat(String(v || '0').replace(/[₹,]/g, '').trim()) || 0;
+}
+
+function getSmartBuyRateMap(purchases, stock) {
+  const totCost = {}, totQty = {}, fallbackRate = {};
+  purchases.forEach(b => (b.items || []).forEach(it => {
+    if (it.isDivider || !it.name) return;
+    const k = normName(it.name);
+    const q = parseFloat(it.qty) || 0;
+    const r = parseFloat(it.rate) || 0;
+    if (r > 0) {
+      fallbackRate[k] = r;
+      if (q > 0) { totCost[k] = (totCost[k] || 0) + (q * r); totQty[k] = (totQty[k] || 0) + q; }
+    }
+  }));
+  stock.forEach(s => {
+    const k = normName(s.name);
+    const r = parseFloat(s.buyRate) || 0;
+    if (r > 0 && !totQty[k]) fallbackRate[k] = r;
+  });
+  const map = {};
+  Object.keys({ ...fallbackRate, ...totQty }).forEach(k => {
+    map[k] = totQty[k] > 0 ? (totCost[k] / totQty[k]) : (fallbackRate[k] || 0);
+  });
+  return map;
+}
+
+function calculateOverview() {
+  const sales = JSON.parse(localStorage.getItem(SALES_KEY)) || [];
+  const purchases = JSON.parse(localStorage.getItem(PUR_KEY)) || [];
+  const stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+  const payments = JSON.parse(localStorage.getItem(PAYMENTS_KEY)) || [];
+  const buyRateMap = getSmartBuyRateMap(purchases, stock);
+
+  let totalSales = 0, totalSalesDirectPaid = 0, totalSoldCost = 0, totalProfit = 0;
+  sales.forEach(b => {
+    const amt = parseAmt(b.grandTotal);
+    const paid = (b.paidAmount !== undefined && b.paidAmount !== '') ? parseAmt(b.paidAmount) : amt;
+    totalSales += amt;
+    totalSalesDirectPaid += paid;
+    (b.items || []).forEach(it => {
+      if (it.isDivider) return;
+      const buy = buyRateMap[normName(it.name)] || 0;
+      const sell = parseFloat(it.rate) || 0;
+      const qty = parseFloat(it.qty) || 0;
+      if (buy > 0 && qty > 0) {
+        totalSoldCost += buy * qty;
+        totalProfit += (sell - buy) * qty;
+      }
+    });
+  });
+
+  let totalPurchase = 0, totalPurDirectPaid = 0;
+  purchases.forEach(b => {
+    const amt = parseAmt(b.grandTotal);
+    const paid = (b.paidAmount !== undefined && b.paidAmount !== '') ? parseAmt(b.paidAmount) : amt;
+    totalPurchase += amt;
+    totalPurDirectPaid += paid;
+  });
+
+  let custStmtPaid = 0, suppStmtPaid = 0;
+  payments.forEach(p => {
+    const a = parseAmt(p.amount);
+    if (p.type === 'supplier') suppStmtPaid += a;
+    else custStmtPaid += a;
+  });
+
+  let stockValue = 0;
+  stock.forEach(s => { stockValue += (parseFloat(s.qty) || 0) * (parseFloat(s.buyRate) || 0); });
+
+  const custDue = Math.max(0, totalSales - totalSalesDirectPaid - custStmtPaid);
+  const suppDue = Math.max(0, totalPurchase - totalPurDirectPaid - suppStmtPaid);
+
+  // व्यापार में लगी सटीक कुल पूंजी = कुल खरीदी − बिके हुए माल की मूल लागत (जो वापस आ चुकी है)
+  const totalInvestment = Math.max(stockValue, totalPurchase - totalSoldCost);
+
+  document.getElementById('ovTotalSales').innerText = '₹ ' + totalSales.toFixed(2);
+  document.getElementById('ovSoldCost').innerText = '₹ ' + totalSoldCost.toFixed(2);
+  document.getElementById('ovNetProfit').innerText = '₹ ' + totalProfit.toFixed(2);
+  document.getElementById('ovTotalInvestment').innerText = '₹ ' + totalInvestment.toFixed(2);
+  document.getElementById('ovStockVal').innerText = '₹ ' + stockValue.toFixed(2);
+  document.getElementById('ovTotalPurchase').innerText = '₹ ' + totalPurchase.toFixed(2);
+  document.getElementById('ovCustDue').innerText = '₹ ' + custDue.toFixed(2);
+  document.getElementById('ovSuppDue').innerText = '₹ ' + suppDue.toFixed(2);
+}
+
+function setOverviewRange(mode) {
+  const now = new Date();
+  const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  let from = fmt(now), to = fmt(now);
+  if (mode === 'week') {
+    const day = now.getDay();
+    const diffMon = now.getDate() - day + (day === 0 ? -6 : 1);
+    const mon = new Date(new Date().setDate(diffMon));
+    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    from = fmt(mon); to = fmt(sun);
+  } else if (mode === 'month') {
+    from = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    to = fmt(now);
+  }
+  document.getElementById('ovFromDate').value = from;
+  document.getElementById('ovToDate').value = to;
+  calculateCustomOverview();
+}
+
+function calculateCustomOverview() {
+  const from = document.getElementById('ovFromDate').value;
+  const to = document.getElementById('ovToDate').value;
+  const sales = JSON.parse(localStorage.getItem(SALES_KEY)) || [];
+  const purchases = JSON.parse(localStorage.getItem(PUR_KEY)) || [];
+  const stock = JSON.parse(localStorage.getItem(STOCK_KEY)) || [];
+  const buyRateMap = getSmartBuyRateMap(purchases, stock);
+
+  let rSale = 0, rCost = 0, rProfit = 0;
+  sales.forEach(b => {
+    if (!b.date || (from && b.date < from) || (to && b.date > to)) return;
+    rSale += parseAmt(b.grandTotal);
+    (b.items || []).forEach(it => {
+      if (it.isDivider) return;
+      const buy = buyRateMap[normName(it.name)] || 0;
+      const qty = parseFloat(it.qty) || 0;
+      if (buy > 0 && qty > 0) {
+        rCost += buy * qty;
+        rProfit += ((parseFloat(it.rate) || 0) - buy) * qty;
+      }
+    });
+  });
+
+  document.getElementById('ovRangeSale').innerText = '₹ ' + rSale.toFixed(2);
+  document.getElementById('ovRangeCost').innerText = '₹ ' + rCost.toFixed(2);
+  document.getElementById('ovRangeProfit').innerText = '₹ ' + rProfit.toFixed(2);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  calculateOverview();
+  setOverviewRange('today');
+});
+</script>
+<script src="shortcuts.js"></script>
+<script src="undo.js"></script>
+<script src="cloud-sync.js"></script>
+</body>
+</html>
