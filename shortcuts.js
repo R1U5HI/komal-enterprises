@@ -17,42 +17,67 @@
   };
 
   // 2. Keyboard Shortcuts
+  const CUSTOM_SC_KEY = 'komal_custom_shortcuts_v1';
+  function getCustomShortcuts() { try { return JSON.parse(localStorage.getItem(CUSTOM_SC_KEY) || '[]'); } catch (e) { return []; } }
+  function runShortcutAction(act) {
+    if (act === 'home') window.location.href = 'index.html';
+    else if (act === 'sales') window.location.href = 'sales.html';
+    else if (act === 'purchase') window.location.href = 'Purchase.html';
+    else if (act === 'stock') window.location.href = 'stock.html';
+    else if (act === 'statement') window.location.href = 's.html';
+    else if (act === 'contacts') window.location.href = 'contacts.html';
+    else if (act === 'record') window.location.href = 'record.html';
+    else if (act === 'overview') window.location.href = 'overview.html';
+    else if (act === 'tools') openThreeDotPopup();
+    else if (act === 'newbill' && typeof resetBill === 'function') resetBill();
+    else if (act === 'addrow' && typeof addRow === 'function') addRow();
+    else if (act === 'save') {
+      if (typeof saveBill === 'function') saveBill();
+      else if (typeof savePurchaseBill === 'function') savePurchaseBill();
+      else if (typeof saveStmtPayment === 'function') saveStmtPayment();
+    }
+    else if (act === 'print') { if (typeof saveAndPrint === 'function') saveAndPrint(); else window.print(); }
+    else if (act === 'lock' && typeof window.lockShopApp === 'function') window.lockShopApp();
+  }
+
   document.addEventListener('keydown', function(e) {
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
     const isTyping = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT');
-    if (e.ctrlKey && e.key.toLowerCase() === 's') {
-      e.preventDefault();
-      if (typeof saveBill === 'function') saveBill();
-      else if (typeof saveStmtPayment === 'function') saveStmtPayment();
-      return;
+    if (e.key === 'F1') { e.preventDefault(); if (window.openShortcutHelpModal) window.openShortcutHelpModal(); return; }
+
+    for (const cs of getCustomShortcuts()) {
+      const needAlt = cs.combo.startsWith('Alt+'), needCtrl = cs.combo.startsWith('Ctrl+');
+      const mainKey = cs.combo.replace('Alt+', '').replace('Ctrl+', '').toLowerCase();
+      if (e.altKey === needAlt && e.ctrlKey === needCtrl && e.key.toLowerCase() === mainKey) { e.preventDefault(); runShortcutAction(cs.action); return; }
     }
-    if (e.ctrlKey && e.key.toLowerCase() === 'p') {
-      e.preventDefault();
-      if (typeof saveAndPrint === 'function') saveAndPrint();
-      else window.print();
-      return;
-    }
+
+    if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); runShortcutAction('save'); return; }
+    if (e.ctrlKey && e.key.toLowerCase() === 'p') { e.preventDefault(); runShortcutAction('print'); return; }
+
     if (e.altKey) {
       const k = e.key.toLowerCase();
-      if (k === 'h' || k === 'm') { e.preventDefault(); window.location.href = 'index.html'; }
+      if (k === 'h' || k === 'm') { e.preventDefault(); runShortcutAction('home'); }
       else if (k === 'b') { e.preventDefault(); window.history.back(); }
-      else if (k === 's') { e.preventDefault(); window.location.href = 'sales.html'; }
-      else if (k === 'p') { e.preventDefault(); window.location.href = 'Purchase.html'; }
-      else if (k === 'c') { e.preventDefault(); window.location.href = 'contacts.html'; }
-      else if (k === 'k') { e.preventDefault(); window.location.href = 's.html'; }
-      else if (k === 'r') { e.preventDefault(); window.location.href = 'record.html'; }
-      else if (k === 'o') { e.preventDefault(); window.location.href = 'overview.html'; }
-      else if (k === 'n' && typeof resetBill === 'function') { e.preventDefault(); resetBill(); }
-      else if (k === 'a' && typeof addRow === 'function') { e.preventDefault(); addRow(); }
+      else if (k === 's') { e.preventDefault(); runShortcutAction('sales'); }
+      else if (k === 'p') { e.preventDefault(); runShortcutAction('purchase'); }
+      else if (k === 'i') { e.preventDefault(); runShortcutAction('stock'); }
+      else if (k === 'c') { e.preventDefault(); runShortcutAction('contacts'); }
+      else if (k === 'k') { e.preventDefault(); runShortcutAction('statement'); }
+      else if (k === 'r') { e.preventDefault(); runShortcutAction('record'); }
+      else if (k === 'o') { e.preventDefault(); runShortcutAction('overview'); }
+      else if (k === 't' || e.key === '.') { e.preventDefault(); runShortcutAction('tools'); }
+      else if (k === 'l') { e.preventDefault(); runShortcutAction('lock'); }
+      else if (k === 'n') { e.preventDefault(); runShortcutAction('newbill'); }
+      else if (k === 'a') { e.preventDefault(); runShortcutAction('addrow'); }
     }
     if (e.key === 'Escape') {
+      const m0 = document.getElementById('komalShortcutModal'); if (m0) { m0.remove(); return; }
       const m1 = document.getElementById('komalDeleteModal'); if (m1) { m1.remove(); return; }
       const m2 = document.getElementById('komalThreeDotModal'); if (m2) { m2.remove(); return; }
-      if (!isTyping && !window.location.pathname.endsWith('index.html') && window.location.pathname !== '/') {
-        window.location.href = 'index.html';
-      }
+      if (!isTyping && !window.location.pathname.endsWith('index.html') && window.location.pathname !== '/') window.location.href = 'index.html';
     }
   });
+
 
   // 3. Floating Corner Three-Dot (⋮) Tools Button & Direct New Bill Handler
   window.addEventListener('DOMContentLoaded', function() {
@@ -115,6 +140,7 @@
           <button type="button" onclick="triggerKomalRestore()" style="text-align:left; padding:9px 11px; border-radius:10px; border:1.5px solid #93c5fd; background:#eff6ff; font-weight:bold; font-size:13px; color:#1d4ed8; cursor:pointer;">📂 Backup से डेटा Restore करें</button>
           <button type="button" onclick="document.getElementById('komalThreeDotModal').remove(); openSelectiveDeleteModal();" style="text-align:left; padding:9px 11px; border-radius:10px; border:1.5px solid #fca5a5; background:#fef2f2; font-weight:bold; font-size:13px; color:#b91c1c; cursor:pointer;">🗑️ चुनकर या All Data Delete करें</button>
           <button type="button" onclick="document.getElementById('komalThreeDotModal').remove(); openChangePinModal();" style="text-align:left; padding:9px 11px; border-radius:10px; border:1.5px solid #fdba74; background:#fff7ed; font-weight:bold; font-size:13px; color:#9a3412; cursor:pointer;">🔑 Security PIN बदलें</button>
+          <button type="button" onclick="document.getElementById('komalThreeDotModal').remove(); openShortcutHelpModal();" style="display:${window.innerWidth > 768 ? 'block' : 'none'}; text-align:left; padding:9px 11px; border-radius:10px; border:1.5px solid #f3c3a0; background:#fffaf7; font-weight:bold; font-size:13px; color:#7c2d12; cursor:pointer;">⌨️ Shortcuts देखें व नया जोड़ें (F1)</button>
           <button type="button" onclick="document.getElementById('komalThreeDotModal').remove(); if(window.lockShopApp) lockShopApp();" style="text-align:left; padding:9px 11px; border-radius:10px; border:1.5px solid #fca5a5; background:#fee2e2; font-weight:bold; font-size:13px; color:#dc2626; cursor:pointer;">🔒 ऐप तुरंत Lock करें</button>
         </div>
       </div>`;
@@ -388,4 +414,138 @@
     searchInp.addEventListener('input', () => { if (mode) setTimeout(sync, 60); });
     document.querySelectorAll('.tab-btn').forEach(tb => tb.addEventListener('click', () => { if (mode) setTimeout(sync, 60); }));
   }
+
+  // Simple Enter Navigation (Enter से अगला बॉक्स, Shift+Enter से पिछला बॉक्स)
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter' || e.ctrlKey || e.altKey) return;
+    const el = e.target;
+    if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'SELECT')) return;
+    if (['button', 'submit', 'checkbox', 'radio', 'file'].includes(el.type)) return;
+    const all = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([disabled]):not([readonly]), select:not([disabled])')).filter(x => x.offsetParent !== null);
+    const idx = all.indexOf(el);
+    if (idx === -1) return;
+    e.preventDefault();
+    const next = e.shiftKey ? all[idx - 1] : all[idx + 1];
+    if (next) { next.focus(); if (next.select && next.tagName === 'INPUT' && next.type !== 'date') next.select(); }
+  });
+
+  // Shortcuts List & Custom Shortcut Modal (F1 या ⋮ मेनू से खुलेगा)
+  window.openShortcutHelpModal = function() {
+    const old = document.getElementById('komalShortcutModal'); if (old) { old.remove(); return; }
+    const ov = document.createElement('div');
+    ov.id = 'komalShortcutModal'; ov.className = 'no-print';
+    ov.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:2147483647; display:flex; justify-content:center; align-items:center; padding:14px;';
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+
+    const builtIn = [
+      ['Enter / Shift+Enter', 'अगले / पिछले बॉक्स पर जाएं'],
+      ['Alt + T / Alt + .', 'Three-Dot Tools मेनू (⋮) खोलें'],
+      ['Ctrl + S', 'बिल या पेमेंट Save करें'], ['Ctrl + P', 'Save & Print / PDF करें'],
+      ['Alt + H / M', 'Home खोलें'], ['Alt + S', 'Sales खोलें'], ['Alt + P', 'Purchase खोलें'],
+      ['Alt + I', 'Stock खोलें'], ['Alt + K', 'Statement खोलें'], ['Alt + C', 'Contacts खोलें'],
+      ['Alt + R', 'Record खोलें'], ['Alt + O', 'Overview खोलें'], ['Alt + N', 'नया खाली बिल'],
+      ['Alt + A', 'नई आइटम लाइन (+ Add Row)'], ['Alt + B', 'वापस (Back)'], ['Alt + L', 'ऐप Lock करें (🔒)']
+    ];
+    const customs = getCustomShortcuts();
+    const rowsHtml = [
+      ...customs.map((c, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 9px;background:#fff7ed;border:1.5px solid #ff9900;border-radius:8px;font-size:12px;"><b style="color:#9a3412;">⭐ ${c.label}</b><span><kbd style="background:#fff;border:1px solid #ff9900;padding:1px 6px;border-radius:5px;font-weight:900;">${c.combo}</kbd> <button type="button" onclick="removeCustomShortcut(${i})" style="background:#fee2e2;color:#dc2626;border:none;border-radius:5px;padding:1px 6px;margin-left:4px;cursor:pointer;font-weight:bold;">✕</button></span></div>`),
+      ...builtIn.map(([k, d]) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 9px;background:#fff;border:1px solid #f3c3a0;border-radius:8px;font-size:12px;"><b style="color:#291004;">${d}</b><kbd style="background:#fff7ed;border:1.5px solid #ff9900;color:#9a3412;font-weight:900;padding:1px 7px;border-radius:6px;font-family:monospace;">${k}</kbd></div>`)
+    ].join('');
+
+    ov.innerHTML = `<div style="background:#fdf4ef;border:2px solid #f3c3a0;border-top:6px solid #ff9900;border-radius:18px;padding:15px;width:100%;max-width:400px;max-height:88vh;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,0.3);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1.5px solid #f3c3a0;padding-bottom:8px;">
+        <strong style="font-size:15px;color:#291004;">⌨️ Shortcuts लिस्ट व Custom Key</strong>
+        <button type="button" onclick="document.getElementById('komalShortcutModal').remove()" style="background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:4px 9px;font-weight:bold;cursor:pointer;">✕</button>
+      </div>
+      <div style="background:#fff;border:1.5px solid #f3c3a0;border-radius:12px;padding:10px;margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:800;color:#7c2d12;margin-bottom:6px;">➕ अपना नया Shortcut जोड़ें:</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <select id="csMod" style="padding:5px;border:1px solid #f3c3a0;border-radius:7px;font-weight:bold;font-size:12px;"><option value="Alt+">Alt +</option><option value="Ctrl+">Ctrl +</option></select>
+          <input type="text" id="csKey" maxlength="1" placeholder="Key (जैसे Q)" style="width:72px;padding:5px;border:1px solid #f3c3a0;border-radius:7px;text-align:center;font-weight:bold;font-size:12px;text-transform:uppercase;">
+          <select id="csAct" style="flex:1;padding:5px;border:1px solid #f3c3a0;border-radius:7px;font-weight:bold;font-size:12px;">
+            <option value="sales">Sales खोलें</option><option value="purchase">Purchase खोलें</option><option value="stock">Stock खोलें</option>
+            <option value="statement">Statement खोलें</option><option value="contacts">Contacts खोलें</option><option value="record">Record खोलें</option>
+            <option value="overview">Overview खोलें</option><option value="home">Home खोलें</option><option value="tools">Three-Dot Tools (⋮)</option>
+            <option value="newbill">नया खाली बिल</option><option value="addrow">नई लाइन (+ Row)</option><option value="save">बिल Save करें</option>
+            <option value="print">Save & Print</option><option value="lock">ऐप Lock करें</option>
+          </select>
+          <button type="button" id="csAddBtn" style="background:#ff9900;color:#111827;border:none;border-radius:7px;padding:5px 10px;font-weight:900;font-size:12px;cursor:pointer;">Save</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;">${rowsHtml}</div>
+    </div>`;
+    document.body.appendChild(ov);
+    document.getElementById('csAddBtn').onclick = () => {
+      const k = (document.getElementById('csKey').value || '').trim().toUpperCase();
+      if (!k) { alert('⚠️ कृपया कोई 1 अक्षर या नंबर लिखें!'); return; }
+      const sel = document.getElementById('csAct');
+      const combo = document.getElementById('csMod').value + k;
+      const arr = getCustomShortcuts().filter(x => x.combo !== combo);
+      arr.push({ combo, action: sel.value, label: sel.options[sel.selectedIndex].text });
+      localStorage.setItem(CUSTOM_SC_KEY, JSON.stringify(arr));
+      alert(`✅ नया शॉर्टकट ${combo} सेव हो गया!`);
+      openShortcutHelpModal();
+    };
+  };
+  window.removeCustomShortcut = function(idx) {
+    const arr = getCustomShortcuts(); arr.splice(idx, 1);
+    localStorage.setItem(CUSTOM_SC_KEY, JSON.stringify(arr));
+    openShortcutHelpModal();
+  };
+
+    // Global Mobile Background PDF Downloader (मोबाइल पर PDF या Print दबाने पर ब्राउज़र नहीं खुलेगा, सीधे Downloads में PDF सेव होगी)
+  (function() {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!isMobile) return;
+
+    // 1. यदि कोई कोड मोबाइल पर blob: या pdf लिंक को नए ब्राउज़र टैब (window.open) में खोलने की कोशिश करे, तो उसे चुपचाप डाउनलोड करें
+    const origOpen = window.open;
+    window.open = function(url, target, features) {
+      if (typeof url === 'string' && (url.startsWith('blob:') || url.toLowerCase().includes('.pdf'))) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (document.title || 'Komal_Enterprises_Document').replace(/[^a-zA-Z0-9\u0900-\u097F]+/g, '_') + '.pdf';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 1500);
+        alert('✅ PDF सीधे आपके Downloads फोल्डर में सेव हो गई!');
+        return null;
+      }
+      return origOpen.apply(this, arguments);
+    };
+
+    // 2. यदि मोबाइल पर Print (window.print) दबाया जाए, तो ब्राउज़र प्रिंट स्क्रीन की जगह सीधे बैकग्राउंड में PDF डाउनलोड करें
+    const origPrint = window.print;
+    window.print = function() {
+      if (typeof html2pdf !== 'undefined') {
+        const area = document.querySelector('#statementToPrint, #invoiceArea, #billArea, .container, main') || document.body;
+        const fName = (document.title || 'Komal_Enterprises_Bill').replace(/[^a-zA-Z0-9\u0900-\u097F]+/g, '_') + '.pdf';
+        alert('⏳ PDF बैकग्राउंड में तैयार हो रही है...');
+        html2pdf().from(area).set({
+          margin: 5,
+          filename: fName,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, windowWidth: 780 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).outputPdf('blob').then(function(pdfBlob) {
+          const url = URL.createObjectURL(pdfBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fName;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+          alert('✅ ' + fName + ' Downloads में सेव हो गई!');
+        }).catch(function() {
+          origPrint.call(window);
+        });
+      } else {
+        origPrint.call(window);
+      }
+    };
+  })();
+
+
 })();
