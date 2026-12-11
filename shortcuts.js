@@ -547,5 +547,296 @@
     };
   })();
 
+    // 8. Sales Rate Protection (सुंदर Komal Enterprises कस्टम पॉपअप के साथ)
+  (function() {
+    if (!window.location.pathname.toLowerCase().includes('sales')) return;
+
+    function getItemPurchaseRate(itemName) {
+      const clean = String(itemName || '').trim().toLowerCase();
+      if (!clean) return 0;
+
+      try {
+        const stock = JSON.parse(localStorage.getItem('komal_stock_v2') || '[]');
+        const found = stock.find(s => String(s.name || s.itemName || s.product || s.item || '').trim().toLowerCase() === clean);
+        if (found) {
+          const pRate = Number(found.purchaseRate || found.buyRate || found.buyPrice || found.costPrice || found.purchasePrice || found.pRate || 0);
+          if (pRate > 0) return pRate;
+        }
+      } catch (e) {}
+
+      try {
+        const purList = JSON.parse(localStorage.getItem('komal_Purchase_history') || '[]');
+        for (let i = purList.length - 1; i >= 0; i--) {
+          const items = purList[i].items || [];
+          const match = items.find(it => String(it.name || it.itemName || it.item || it.product || '').trim().toLowerCase() === clean);
+          if (match) {
+            const r = Number(match.rate || match.price || match.purchaseRate || 0);
+            if (r > 0) return r;
+          }
+        }
+      } catch (e) {}
+
+      return 0;
+    }
+
+    // सुंदर शाही नारंगी-पीच कस्टम चेतावनी पॉपअप
+    function showRateWarningModal(itemName, buyRate, sellRate, onProceed, onCancel) {
+      const old = document.getElementById('komalRateWarnModal');
+      if (old) old.remove();
+
+      const ov = document.createElement('div');
+      ov.id = 'komalRateWarnModal';
+      ov.className = 'no-print';
+      ov.style.cssText = 'position:fixed; inset:0; background:rgba(41,16,4,0.55); z-index:2147483647; display:flex; justify-content:center; align-items:center; padding:16px;';
+      ov.innerHTML = `
+        <div style="background:#fdf4ef; border:2px solid #f3c3a0; border-top:6px solid #ff9900; border-radius:20px; padding:18px; width:100%; max-width:355px; box-shadow:0 14px 35px rgba(0,0,0,0.3); text-align:center;">
+          <div style="font-size:34px; margin-bottom:4px;">⚠️</div>
+          <h3 style="margin:0 0 6px 0; font-size:17px; font-weight:900; color:#9a3412;">Komal Enterprises चेतावनी</h3>
+          <p style="margin:0 0 12px 0; font-size:13.5px; font-weight:700; color:#291004; line-height:1.45;">
+            आप <strong style="color:#b45309;">"${itemName}"</strong> को बिना मुनाफ़े (ठीक खरीद रेट) पर बेच रहे हैं!
+          </p>
+          <div style="display:flex; justify-content:space-around; background:#ffffff; border:1.5px solid #f3c3a0; border-radius:12px; padding:10px; margin-bottom:14px;">
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#7c2d12;">खरीद रेट (Purchase)</div>
+              <div style="font-size:16px; font-weight:900; color:#111827;">₹ ${buyRate}</div>
+            </div>
+            <div style="width:1.5px; background:#f3c3a0;"></div>
+            <div>
+              <div style="font-size:11px; font-weight:800; color:#7c2d12;">बिक्री रेट (Sales)</div>
+              <div style="font-size:16px; font-weight:900; color:#ea580c;">₹ ${sellRate}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button type="button" id="kRateCancelBtn" style="flex:1; padding:10px; border-radius:12px; border:1.5px solid #fca5a5; background:#fee2e2; color:#b91c1c; font-weight:900; font-size:13px; cursor:pointer;">❌ रेट बदलें</button>
+            <button type="button" id="kRateOkBtn" style="flex:1.2; padding:10px; border-radius:12px; border:none; background:linear-gradient(135deg,#ff9900,#f59e0b); color:#111827; font-weight:900; font-size:13px; cursor:pointer; box-shadow:0 4px 10px rgba(245,158,11,0.3);">✅ हाँ, बेचें</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+
+      document.getElementById('kRateCancelBtn').onclick = () => { ov.remove(); if (onCancel) onCancel(); };
+      document.getElementById('kRateOkBtn').onclick = () => { ov.remove(); if (onProceed) onProceed(); };
+      setTimeout(() => document.getElementById('kRateCancelBtn').focus(), 50);
+    }
+
+    function validateRowRate(tr, isSaving, onSuccessAfterWarn) {
+      if (!tr) return true;
+      const textInp = tr.querySelector('input[type="text"], input[list], select');
+      const numInps = Array.from(tr.querySelectorAll('input[type="number"]'));
+      if (!textInp || numInps.length < 2) return true;
+
+      const itemName = textInp.value;
+      const buyRate = getItemPurchaseRate(itemName);
+      if (!buyRate || buyRate <= 0) return true;
+
+      const rateInp = numInps[1];
+      const sellRate = Number(rateInp.value || 0);
+      if (sellRate <= 0) return true;
+
+      // 1. खरीद रेट से कम (नुकसान) -> बिल बिल्कुल बंद!
+      if (sellRate < buyRate) {
+        alert(`❌ रोक दिया गया! "${itemName}" का खरीद रेट ₹${buyRate} है। आप ₹${sellRate} में बिल नहीं बना सकते!`);
+        rateInp.style.borderColor = '#dc2626';
+        rateInp.style.background = '#fee2e2';
+        if (!isSaving) {
+          rateInp.value = '';
+          setTimeout(() => rateInp.focus(), 50);
+        }
+        return false;
+      }
+
+      // 2. ठीक खरीद रेट के बराबर -> सुंदर कस्टम पॉपअप पूछेगा
+      if (sellRate === buyRate) {
+        const sig = `${itemName}_${sellRate}`;
+        if (rateInp.dataset.warnConfirmed !== sig) {
+          showRateWarningModal(
+            itemName,
+            buyRate,
+            sellRate,
+            () => {
+              rateInp.dataset.warnConfirmed = sig;
+              rateInp.style.borderColor = '#f59e0b';
+              rateInp.style.background = '#fffbeb';
+              if (onSuccessAfterWarn) onSuccessAfterWarn();
+            },
+            () => {
+              rateInp.value = '';
+              rateInp.style.borderColor = '#dc2626';
+              setTimeout(() => rateInp.focus(), 50);
+            }
+          );
+          return false;
+        }
+      }
+
+      rateInp.style.borderColor = '';
+      rateInp.style.background = '';
+      return true;
+    }
+
+    document.addEventListener('change', function(e) {
+      const tr = e.target && e.target.closest ? e.target.closest('tr') : null;
+      if (tr) validateRowRate(tr, false);
+    });
+
+    window.addEventListener('DOMContentLoaded', function() {
+      ['saveBill', 'saveAndPrint'].forEach(fnName => {
+        const orig = window[fnName];
+        if (typeof orig === 'function') {
+          window[fnName] = function() {
+            const self = this, args = arguments;
+            const rows = Array.from(document.querySelectorAll('tbody tr'));
+            for (const tr of rows) {
+              if (!validateRowRate(tr, true, () => window[fnName].apply(self, args))) return;
+            }
+            return orig.apply(self, args);
+          };
+        }
+      });
+    });
+  })();
+
+    // 9. Main Page All Stock & Box-Based Low Stock Slide-Over Drawer
+  (function() {
+    const path = window.location.pathname.toLowerCase();
+    const isHome = path.endsWith('index.html') || path === '/' || path.endsWith('/komal-enterprises/') || path.endsWith('/komal-enterprises');
+    if (!isHome) return;
+
+    function getAllStockSorted(boxLimit) {
+      try {
+        const list = JSON.parse(localStorage.getItem('komal_stock_v2') || '[]');
+        return list.map(item => {
+          const name = String(item.name || item.itemName || item.product || item.item || 'Unnamed Item').trim();
+          const qty = Number(item.qty ?? item.stock ?? item.quantity ?? item.balQty ?? 0);
+          const rate = Number(item.sellRate || item.saleRate || item.rate || item.price || 0);
+          const boxSize = Number(item.boxSize || 0);
+          // यदि आइटम बॉक्स वाला है तो boxLimit * boxSize से कम होने पर Low, वरना खुले माल के लिए 5 से कम होने पर Low
+          const minQty = boxSize > 0 ? (boxLimit * boxSize) : 5;
+          const isLow = (qty <= 0) || (qty < minQty);
+          return { name, qty, rate, boxSize, isLow };
+        }).filter(x => x.name).sort((a, b) => {
+          if (a.isLow !== b.isLow) return a.isLow ? -1 : 1; // कम स्टॉक हमेशा सबसे ऊपर
+          return a.qty - b.qty;
+        });
+      } catch (e) {
+        return [];
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+      let boxLimit = Number(localStorage.getItem('komal_low_box_limit') || 1);
+
+      const triggerBtn = document.createElement('button');
+      triggerBtn.id = 'komalLowStockTrigger';
+      triggerBtn.className = 'no-print';
+      triggerBtn.type = 'button';
+      triggerBtn.style.cssText = 'position:fixed; bottom:16px; left:16px; z-index:2147483645; background:linear-gradient(135deg,#fff7ed,#ffedd5); color:#9a3412; border:2px solid #ff9900; border-radius:999px; padding:9px 15px; font-size:13px; font-weight:900; cursor:pointer; box-shadow:0 4px 14px rgba(41,16,4,0.22); display:flex; align-items:center; gap:7px;';
+      document.body.appendChild(triggerBtn);
+
+      const backdrop = document.createElement('div');
+      backdrop.id = 'komalLowStockBackdrop';
+      backdrop.className = 'no-print';
+      backdrop.style.cssText = 'position:fixed; inset:0; background:rgba(41,16,4,0.45); z-index:2147483646; opacity:0; pointer-events:none; transition:opacity 0.28s ease;';
+
+      const drawer = document.createElement('div');
+      drawer.id = 'komalLowStockDrawer';
+      drawer.className = 'no-print';
+      drawer.style.cssText = 'position:fixed; top:0; right:0; width:90%; max-width:375px; height:100dvh; background:#fdf4ef; border-left:3px solid #ff9900; z-index:2147483647; transform:translateX(100%); transition:transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); display:flex; flex-direction:column; box-shadow:-8px 0 28px rgba(0,0,0,0.25); box-sizing:border-box;';
+
+      drawer.innerHTML = `
+        <div style="background:#ff9900; color:#111827; padding:14px 16px; display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:16px; font-weight:900;">📦 गोदाम स्टॉक (कम स्टॉक ऊपर)</strong>
+          <button type="button" id="kCloseLowStock" style="background:#ffffff; color:#dc2626; border:none; border-radius:8px; padding:4px 10px; font-weight:900; font-size:14px; cursor:pointer;">✕</button>
+        </div>
+        <div style="padding:12px; background:#fffaf7; border-bottom:1.5px solid #f3c3a0; display:flex; flex-direction:column; gap:8px;">
+          <input type="text" id="kLowStockSearch" placeholder="🔍 कोई भी प्रोडक्ट खोजें..." style="width:100%; box-sizing:border-box; padding:9px 12px; border:1.5px solid #f3c3a0; border-radius:10px; font-size:13.5px; font-weight:700; outline:none; background:#fff;">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:800; color:#7c2d12;">
+            <span>कितने Box से कम लाल दिखाएं:</span>
+            <div style="display:flex; align-items:center; gap:5px;">
+              <input type="number" id="kLowBoxLimitInp" value="${boxLimit}" min="0" step="0.5" style="width:58px; padding:4px 6px; border:1.5px solid #ff9900; border-radius:7px; text-align:center; font-weight:900; font-size:13px;">
+              <span>Box से कम</span>
+            </div>
+          </div>
+        </div>
+        <div id="kLowStockList" style="flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px;"></div>
+        <div style="padding:10px 12px; background:#fff; border-top:1.5px solid #f3c3a0;">
+          <a href="stock.html" style="display:block; text-align:center; background:linear-gradient(135deg,#ff9900,#f59e0b); color:#111827; text-decoration:none; padding:10px; border-radius:11px; font-weight:900; font-size:13.5px;">📦 पूरा Stock पेज खोलें</a>
+        </div>
+      `;
+
+      document.body.appendChild(backdrop);
+      document.body.appendChild(drawer);
+
+      const searchInp = document.getElementById('kLowStockSearch');
+      const limitInp = document.getElementById('kLowBoxLimitInp');
+      const listBox = document.getElementById('kLowStockList');
+
+      function renderDrawer() {
+        const items = getAllStockSorted(boxLimit);
+        const lowCount = items.filter(x => x.isLow).length;
+        triggerBtn.innerHTML = `📦 कम स्टॉक <span style="background:${lowCount > 0 ? '#dc2626' : '#16a34a'}; color:#fff; padding:2px 8px; border-radius:999px; font-size:12px;">${lowCount}</span>`;
+
+        const q = (searchInp.value || '').trim().toLowerCase();
+        const filtered = q ? items.filter(x => x.name.toLowerCase().includes(q)) : items;
+
+        if (filtered.length === 0) {
+          listBox.innerHTML = `<div style="text-align:center; padding:30px 12px; color:#7c2d12; font-weight:800; font-size:13.5px;">गोदाम में कोई प्रोडक्ट नहीं मिला।</div>`;
+          return;
+        }
+
+        listBox.innerHTML = filtered.map(it => {
+          const isZero = it.qty <= 0;
+          const bTag = (it.boxSize > 0 && it.qty >= it.boxSize)
+            ? ` (${Math.floor(it.qty / it.boxSize)}b${it.qty % it.boxSize > 0 ? '+' + (it.qty % it.boxSize) : ''})`
+            : (it.boxSize > 0 ? ' (<1 Box)' : '');
+
+          const cardBg = it.isLow ? '#fef2f2' : '#ffffff';
+          const cardBorder = it.isLow ? '#fca5a5' : '#bbf7d0';
+          const badgeBg = it.isLow ? '#fee2e2' : '#dcfce7';
+          const badgeColor = it.isLow ? '#dc2626' : '#15803d';
+          const badgeBorder = it.isLow ? '#fca5a5' : '#86efac';
+
+          return `
+            <div style="background:${cardBg}; border:1.5px solid ${cardBorder}; border-left:5px solid ${badgeColor}; border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <div style="font-size:14px; font-weight:900; color:${it.isLow ? '#991b1b' : '#291004'};">${it.isLow ? '🔴 ' : '🟢 '}${it.name}</div>
+                ${it.rate > 0 ? `<div style="font-size:11.5px; font-weight:700; color:#7c2d12; margin-top:2px;">रेट: ₹ ${it.rate}${it.boxSize > 0 ? ' | 1 Box = ' + it.boxSize : ''}</div>` : ''}
+              </div>
+              <div style="background:${badgeBg}; color:${badgeColor}; border:1px solid ${badgeBorder}; padding:4px 10px; border-radius:8px; font-size:12.5px; font-weight:900; white-space:nowrap;">
+                ${isZero ? '0 (ख़त्म)' : (it.isLow ? 'कम: ' : 'स्टॉक: ') + it.qty + bTag}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function openDrawer() {
+        renderDrawer();
+        backdrop.style.opacity = '1';
+        backdrop.style.pointerEvents = 'auto';
+        drawer.style.transform = 'translateX(0)';
+      }
+
+      function closeDrawer() {
+        backdrop.style.opacity = '0';
+        backdrop.style.pointerEvents = 'none';
+        drawer.style.transform = 'translateX(100%)';
+      }
+
+      triggerBtn.onclick = openDrawer;
+      backdrop.onclick = closeDrawer;
+      document.getElementById('kCloseLowStock').onclick = closeDrawer;
+      searchInp.oninput = renderDrawer;
+      limitInp.oninput = () => {
+        boxLimit = Math.max(0, Number(limitInp.value || 0));
+        localStorage.setItem('komal_low_box_limit', String(boxLimit));
+        renderDrawer();
+      };
+
+      renderDrawer();
+    });
+  })();
+
+
 
 })();
