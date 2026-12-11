@@ -1,6 +1,12 @@
 // Komal Enterprises — Main Admin PC Control + Limited Mobile Access + Live Activity Log + Recycle Bin
+const IS_REAL_LIVE_SITE = (location.hostname === 'r1u5hi.github.io');
+if (!IS_REAL_LIVE_SITE) {
+  console.warn("🛡️ VS Code / Local Test Sandbox: Cloud Sync पूरी तरह बंद है ताकि लाइव डेटा सुरक्षित रहे!");
+  throw new Error("LOCAL_TEST_SANDBOX_ACTIVE");
+}
 const FIREBASE_DB_URL = "https://komal-enterprises-23a72-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
 const ADMIN_MASTER_PIN = "1234";
+
 
 const SYNC_KEYS = [
   'komal_sales_history',

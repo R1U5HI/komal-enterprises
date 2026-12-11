@@ -12,7 +12,7 @@
 </head>
 <body>
 <header class="main-header">
-  <button type="button" class="nav-pill" onclick="window.history.back()">⬅ Back</button>
+  <button type="button" class="nav-pill" onclick="window.history.back()">← Back</button>
   <h1>📦 Stock Manager</h1>
   <button type="button" class="nav-pill" onclick="window.location.href='index.html'">🏠 Menu</button>
 </header>
@@ -30,6 +30,7 @@
       <input type="text" id="newItemName" placeholder="प्रोडक्ट का नाम" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
       <input type="text" id="newItemUnit" placeholder="Unit (Pcs/Kg/Box)" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
       <input type="number" id="newItemQty" placeholder="Quantity" min="0" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
+      <input type="number" id="newItemBoxSize" placeholder="1 Box में Pcs (जैसे 144)" min="0" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
       <input type="number" id="newItemBuy" placeholder="Purchase Rate (₹)" min="0" step="0.01" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
       <input type="number" id="newItemSell" placeholder="Selling Rate (₹)" min="0" step="0.01" style="padding:8px; border:1.5px solid #f3c3a0; border-radius:8px;">
       <button type="button" class="stmt-mini-btn" style="padding:9px; font-size:13px;" onclick="saveStockItem()">💾 Save Stock</button>
@@ -48,6 +49,7 @@ window.addEventListener('DOMContentLoaded', () => renderStock());
 function saveStockItem() {
   const name = document.getElementById('newItemName').value.trim().replace(/\s+/g, ' ');
   const unit = document.getElementById('newItemUnit').value.trim() || 'Pcs';
+  const boxSize = parseFloat(document.getElementById('newItemBoxSize').value) || 0;
   const qty = parseFloat(document.getElementById('newItemQty').value) || 0;
   const buyRate = parseFloat(document.getElementById('newItemBuy').value) || 0;
   const sellRate = parseFloat(document.getElementById('newItemSell').value) || buyRate;
@@ -58,17 +60,19 @@ function saveStockItem() {
   if (existing) {
     existing.qty = (parseFloat(existing.qty) || 0) + qty;
     existing.unit = unit;
+    if (boxSize > 0) existing.boxSize = boxSize;
     if (buyRate > 0) {
       if (existing.buyRate && existing.buyRate !== buyRate) existing.oldBuyRate = existing.buyRate;
       existing.buyRate = buyRate;
     }
     if (sellRate > 0) existing.sellRate = sellRate;
   } else {
-    stock.push({ id: Date.now(), name, unit, qty, buyRate, oldBuyRate: buyRate, sellRate });
+    stock.push({ id: Date.now(), name, unit, boxSize, qty, buyRate, oldBuyRate: buyRate, sellRate });
   }
   localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
   document.getElementById('newItemName').value = '';
   document.getElementById('newItemUnit').value = '';
+  document.getElementById('newItemBoxSize').value = '';
   document.getElementById('newItemQty').value = '';
   document.getElementById('newItemBuy').value = '';
   document.getElementById('newItemSell').value = '';
@@ -101,19 +105,27 @@ function renderStock() {
   box.innerHTML = filtered.map(s => {
     const qty = parseFloat(s.qty) || 0;
     const isLow = qty <= 5;
+    const bSz = parseFloat(s.boxSize) || 0;
+    let boxBadge = '';
+    if (bSz > 0 && qty >= bSz) {
+      const bCnt = Math.floor(qty / bSz);
+      const rem = Math.round((qty - bCnt * bSz) * 100) / 100;
+      boxBadge = rem > 0 ? ` (${bCnt}b+${rem})` : ` (${bCnt}b)`;
+    }
     const oldR = s.oldBuyRate && s.oldBuyRate !== s.buyRate ? ` | पुराना खरीद रेट: ₹${parseFloat(s.oldBuyRate).toFixed(2)}` : '';
+    const boxTag = bSz > 0 ? ` | <strong style="color:#b45309;">📦 1 Box = ${bSz} Pcs</strong>` : '';
     return `
       <div class="bill-bar ${isLow ? 'udhar-bar' : 'cash-bar'}" style="cursor:default;">
         <div>
           <div style="font-size:15.5px; font-weight:bold; color:#291004;">📦 ${s.name}</div>
           <div style="font-size:12.5px; color:#6b341a; margin-top:3px;">
-            खरीद रेट: <strong>₹${(parseFloat(s.buyRate) || 0).toFixed(2)}</strong>${oldR} | बिक्री रेट: <strong style="color:#15803d;">₹${(parseFloat(s.sellRate) || 0).toFixed(2)}</strong>
+            खरीद रेट: <strong>₹${(parseFloat(s.buyRate) || 0).toFixed(2)}</strong>${oldR} | बिक्री रेट: <strong style="color:#15803d;">₹${(parseFloat(s.sellRate) || 0).toFixed(2)}</strong>${boxTag}
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span class="badge-pill ${isLow ? 'badge-due' : 'badge-clear'}">${isLow ? '⚠️ कम स्टॉक: ' : '✔ स्टॉक: '}${qty} ${s.unit || 'Pcs'}</span>
+          <span class="badge-pill ${isLow ? 'badge-due' : 'badge-clear'}">${isLow ? '⚠️ कम स्टॉक: ' : '✓ स्टॉक: '}${qty} ${s.unit || 'Pcs'}${boxBadge}</span>
           <button type="button" class="stmt-mini-btn" onclick="editStockQty('${s.id}')">✏️ बदलें</button>
-          <button type="button" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:5px 9px; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="deleteStockItem('${s.id}')">🗑</button>
+          <button type="button" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:5px 9px; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="deleteStockItem('${s.id}')">🗑️</button>
         </div>
       </div>
     `;
@@ -128,8 +140,11 @@ function editStockQty(id) {
   if (newQ === null) return;
   const newSell = prompt(`"${item.name}" का नया Selling Rate (₹) डालें:`, item.sellRate);
   if (newSell === null) return;
+  const newBox = prompt(`"${item.name}" के 1 Box में कितने पीस (Box Size, खुले के लिए 0) हैं:`, item.boxSize || 0);
+  if (newBox === null) return;
   item.qty = parseFloat(newQ) || 0;
   item.sellRate = parseFloat(newSell) || 0;
+  item.boxSize = parseFloat(newBox) || 0;
   localStorage.setItem(STOCK_KEY, JSON.stringify(stock));
   renderStock();
 }
