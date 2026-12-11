@@ -699,8 +699,9 @@
     // 9. Main Page All Stock & Box-Based Low Stock Slide-Over Drawer
   (function() {
     const path = window.location.pathname.toLowerCase();
-    const isHome = path.endsWith('index.html') || path === '/' || path.endsWith('/komal-enterprises/') || path.endsWith('/komal-enterprises');
-    if (!isHome) return;
+    const isHome = path.endsWith('index.html') || path.endsWith('/') || (!path.includes('.html'));
+  if (!isHome) return;
+
 
     function getAllStockSorted(boxLimit) {
       try {
