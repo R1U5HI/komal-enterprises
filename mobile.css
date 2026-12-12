@@ -200,3 +200,14 @@
 html, body {
   touch-action: manipulation pinch-zoom !important;
 }
+/* Mobile 7-Column Sales & Purchase Label Fix (PC पर कोई असर नहीं होगा) */
+@media screen and (max-width: 720px) {
+  .scroll-area tbody td:nth-of-type(1)::before { content: "No:" !important; }
+  .scroll-area tbody td:nth-of-type(2)::before { content: "Product:" !important; }
+  .scroll-area tbody td:nth-of-type(3)::before { content: "Unit:" !important; }
+  .scroll-area tbody td:nth-of-type(4)::before { content: "Qty:" !important; }
+  .scroll-area tbody td:nth-of-type(5)::before { content: "Box:" !important; }
+  .scroll-area tbody td:nth-of-type(6)::before { content: "Rate (₹):" !important; }
+  .scroll-area tbody td:nth-of-type(7)::before { content: "Total (₹):" !important; }
+  .total-row .w-box, .sub-row .w-box { display: none !important; }
+}
