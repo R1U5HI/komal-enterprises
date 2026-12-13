@@ -1,9 +1,6 @@
 // Komal Enterprises — Main Admin PC Control + Limited Mobile Access + Live Activity Log + Recycle Bin
 const IS_REAL_LIVE_SITE = (location.hostname === 'r1u5hi.github.io');
-if (!IS_REAL_LIVE_SITE) {
-  console.warn("🛡️ VS Code / Local Test Sandbox: Cloud Sync पूरी तरह बंद है ताकि लाइव डेटा सुरक्षित रहे!");
-  throw new Error("LOCAL_TEST_SANDBOX_ACTIVE");
-}
+
 const FIREBASE_DB_URL = "https://komal-enterprises-23a72-default-rtdb" + ".asia-southeast1.firebasedatabase.app";
 const ADMIN_MASTER_PIN = "1234";
 
@@ -18,8 +15,9 @@ const SYNC_KEYS = [
 let isSyncing = false;
 
 function getDeviceRole() {
-  return localStorage.getItem('komal_device_role') || 'mobile';
+  return localStorage.getItem('komal_device_role') || 'admin';
 }
+
 
 function getDeviceName() {
   let name = localStorage.getItem('komal_device_name');
@@ -300,17 +298,19 @@ function renderControlBar() {
         let selectMode = false;
         const actionBar = document.getElementById('binActionBar');
 
-        const restoreEntries = (indices) => {
+            const restoreEntries = async (indices) => {
           const binArr = JSON.parse(localStorage.getItem('komal_recycle_bin') || '[]');
           const delSet = getDeletedSet();
           const idxSet = new Set(indices);
           let count = 0;
 
           binArr.forEach((entry, i) => {
-            if (idxSet.has(i) && entry && entry.item) {
-              delSet.delete(String(entry.item.id));
-              const targetArr = getArr(entry.storeKey);
-              targetArr.unshift({ ...entry.item, _ts: Date.now() });
+            const actualObj = entry && (entry.item || entry.data);
+            if (idxSet.has(i) && actualObj && entry.storeKey) {
+              const idStr = String(actualObj.id);
+              delSet.delete(idStr);
+              const targetArr = getArr(entry.storeKey).filter(x => String(x.id) !== idStr);
+              targetArr.unshift({ ...actualObj, _ts: Date.now() + 5000 });
               origSetItem.call(localStorage, entry.storeKey, JSON.stringify(targetArr));
               count++;
             }
@@ -319,13 +319,27 @@ function renderControlBar() {
           saveDeletedSet(delSet);
           const remaining = binArr.filter((_, i) => !idxSet.has(i));
           origSetItem.call(localStorage, 'komal_recycle_bin', JSON.stringify(remaining));
+
           if (count > 0) {
             recordActivity('♻️ Bulk Restored', `Recycle Bin से ${count} रिकॉर्ड वापस Restore किए गए`);
-            alert(`✅ ${count} रिकॉर्ड सफलतापूर्वक वापस Restore हो गए!`);
-            setTimeout(() => syncNow(), 300);
+            if (FIREBASE_DB_URL && navigator.onLine) {
+              try {
+                const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, '');
+                await fetch(`${cleanUrl}/komal_v2_cloud/deletedIds.json`, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(Array.from(delSet).slice(-500))
+                });
+              } catch (e) {}
+            }
+             alert(`✅ ${count} रिकॉर्ड सफलतापूर्वक वापस Restore हो गए!`);
+             if (IS_REAL_LIVE_SITE) await syncNow(true);
+             window.location.reload();
+             return;
           }
           renderBinList();
         };
+
         const renderBinList = () => {
           const bin = JSON.parse(localStorage.getItem('komal_recycle_bin') || '[]');
           const area = document.getElementById('recycleListArea');
@@ -447,17 +461,15 @@ function smartMergeItems(localArr, remoteMap, deletedSet) {
   return Array.from(combined.values());
 }
 
-async function syncNow() {
-  if (!FIREBASE_DB_URL || isSyncing) return;
+async function syncNow(forcePush = false) {
+  if (!IS_REAL_LIVE_SITE || !FIREBASE_DB_URL || isSyncing) return;
   const dot = document.getElementById('komalSyncDot');
   if (!navigator.onLine) {
     if (dot) { dot.innerText = '● Offline'; dot.style.color = '#dc2626'; }
     return;
   }
-
   isSyncing = true;
   const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, '');
-
   try {
     const res = await fetch(`${cleanUrl}/komal_v2_cloud.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) {
@@ -465,15 +477,15 @@ async function syncNow() {
       isSyncing = false;
       return;
     }
-
     const remoteRoot = (await res.json()) || {};
     const deletedSet = getDeletedSet();
-    if (Array.isArray(remoteRoot.deletedIds)) {
+
+    if (!forcePush && Array.isArray(remoteRoot.deletedIds)) {
       remoteRoot.deletedIds.forEach(id => deletedSet.add(String(id)));
     }
 
     let changedLocal = false;
-    let needUpload = false;
+    let needUpload = forcePush;
     const uploadPayload = {
       deletedIds: Array.from(deletedSet).slice(-500),
       updatedAt: Date.now()
@@ -482,14 +494,16 @@ async function syncNow() {
     for (const k of SYNC_KEYS) {
       const locArr = getArr(k);
       const remArr = Array.isArray(remoteRoot[k]) ? remoteRoot[k] : [];
-
-      // दोनों डिवाइस के आइटम सुरक्षित ID से जोड़ें
       const combined = new Map();
-      remArr.forEach(item => {
-        if (item && item.id !== undefined && !deletedSet.has(String(item.id))) {
-          combined.set(String(item.id), item);
-        }
-      });
+
+      if (!forcePush) {
+        remArr.forEach(item => {
+          if (item && item.id !== undefined && !deletedSet.has(String(item.id))) {
+            combined.set(String(item.id), item);
+          }
+        });
+      }
+
       locArr.forEach(item => {
         if (item && item.id !== undefined && !deletedSet.has(String(item.id))) {
           const idStr = String(item.id);
@@ -512,9 +526,9 @@ async function syncNow() {
       }
     }
 
-    if (deletedSet.size > 0) saveDeletedSet(deletedSet);
+    saveDeletedSet(deletedSet);
 
-       if (needUpload) {
+    if (needUpload) {
       const cleanBody = JSON.stringify(uploadPayload, (k, v) => (v === undefined || Number.isNaN(v) ? null : v));
       const putRes = await fetch(`${cleanUrl}/komal_v2_cloud.json`, {
         method: 'PUT',
@@ -522,8 +536,7 @@ async function syncNow() {
         body: cleanBody
       });
       if (!putRes.ok) {
-        const errTxt = await putRes.text();
-        if (dot) { dot.innerText = `● ${putRes.status}`; dot.title = errTxt; }
+        if (dot) { dot.innerText = `● ${putRes.status}`; }
         isSyncing = false;
         return;
       }
@@ -531,38 +544,42 @@ async function syncNow() {
 
     if (dot) { dot.innerText = '● Live Sync'; dot.style.color = '#16a34a'; }
 
-    if (changedLocal) {
+    if (changedLocal && !forcePush) {
       window.dispatchEvent(new Event('komal-cloud-updated'));
       const page = window.location.pathname.toLowerCase();
       if (page.includes('history') || page.includes('stock') || page.includes('overview') || page.includes('statement') || page.includes('s.html') || page.includes('record')) {
         setTimeout(() => window.location.reload(), 300);
       }
     }
-   } catch (e) {
+  } catch (e) {
     if (dot) { dot.innerText = '● ' + (e && e.message ? e.message.slice(0, 22) : 'Err'); dot.style.color = '#ea580c'; }
   } finally {
     isSyncing = false;
   }
 }
 
-
-const origSetItem = localStorage.setItem;
+const origSetItem = Storage.prototype.setItem;
 localStorage.setItem = function(key, val) {
   if (SYNC_KEYS.includes(key) && !isSyncing) {
     try {
+      const prevRaw = localStorage.getItem(key);
+      if (typeof window.__recordUndoState === 'function' && !window.__isUndoingOrRestoring) {
+        window.__recordUndoState(key, prevRaw);
+      }
+
       const oldArr = getArr(key);
       const newArr = JSON.parse(val) || [];
       const oldMap = new Map(oldArr.map(x => [String(x.id), x]));
       const newIds = new Set(newArr.map(x => String(x.id)));
-
       const deletedItems = oldArr.filter(x => x && x.id !== undefined && !newIds.has(String(x.id)));
+
       if (deletedItems.length > 0 && !isAdminDevice()) {
-        recordActivity('🚫 Blocked Delete Attempt', `मोबाइल ने ${key} से रिकॉर्ड डिलीट करने की कोशिश की (रोक दिया गया)`);
+        recordActivity('🚫 Blocked Delete Attempt', `मोबाइल ने ${key} से रिकॉर्ड डिलीट करने की कोशिश की`);
         alert('🔒 सुरक्षा चेतावनी: केवल Main Admin PC ही रिकॉर्ड डिलीट कर सकता है!');
         return;
       }
 
-      if (deletedItems.length > 0 && isAdminDevice()) {
+      if (deletedItems.length > 0 && isAdminDevice() && !window.__isUndoingOrRestoring) {
         const delSet = getDeletedSet();
         const bin = JSON.parse(localStorage.getItem('komal_recycle_bin') || '[]');
         deletedItems.forEach(d => {
@@ -576,23 +593,26 @@ localStorage.setItem = function(key, val) {
           });
           recordActivity('🗑️ Moved to Recycle Bin', `${key} से #${d.billNo || d.id} (${d.partyName || d.name || ''}) Recycle Bin में गया`);
         });
-        origSetItem.call(localStorage, 'komal_recycle_bin', JSON.stringify(bin.slice(0, 100)));
+        origSetItem.call(localStorage, 'komal_recycle_bin', JSON.stringify(bin.slice(0, 150)));
         saveDeletedSet(delSet);
       }
+
+      const cleanDelSet = getDeletedSet();
+      let delChanged = false;
+      newArr.forEach(item => {
+        if (item && item.id !== undefined && cleanDelSet.has(String(item.id))) {
+          cleanDelSet.delete(String(item.id));
+          delChanged = true;
+        }
+      });
+      if (delChanged) saveDeletedSet(cleanDelSet);
 
       newArr.forEach(item => {
         const idStr = String(item.id);
         const oldItem = oldMap.get(idStr);
-        if (!oldItem) {
+        if (!oldItem && !window.__isUndoingOrRestoring) {
           const label = key.includes('sales') ? 'Sales Bill' : key.includes('Purchase') ? 'Purchase Bill' : key.includes('khata') ? 'Payment Entry' : 'Stock Item';
-          const info = `बिल/ID: #${item.billNo || item.id} | पार्टी/नाम: ${item.partyName || item.name || '-'} | राशि: ₹${item.grandTotal || item.amount || item.sellRate || 0}`;
-          recordActivity(`➕ New ${label}`, info);
-        } else if (JSON.stringify(oldItem) !== JSON.stringify(item)) {
-          if (!isAdminDevice() && (key.includes('sales') || key.includes('Purchase') || key.includes('khata'))) {
-            recordActivity('⚠️ Mobile Edit Alert', `मोबाइल ने बिल #${item.billNo || item.id} में बदलाव किया`);
-          } else {
-            recordActivity('✏️ Updated Record', `${key} में #${item.billNo || item.id} (${item.partyName || item.name || ''}) अपडेट किया`);
-          }
+          recordActivity(`➕ New ${label}`, `बिल/ID: #${item.billNo || item.id} | पार्टी/नाम: ${item.partyName || item.name || '-'}`);
         }
       });
 
@@ -602,12 +622,13 @@ localStorage.setItem = function(key, val) {
         _by: item._by || getDeviceName()
       }));
       origSetItem.call(this, key, JSON.stringify(stamped));
-      setTimeout(() => syncNow(), 400);
+      if (IS_REAL_LIVE_SITE) setTimeout(() => syncNow(Boolean(window.__isUndoingOrRestoring)), 300);
       return;
     } catch (e) {}
   }
   origSetItem.apply(this, arguments);
 };
+
 
 window.addEventListener('DOMContentLoaded', () => {
   renderControlBar();

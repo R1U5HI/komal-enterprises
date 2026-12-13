@@ -2,7 +2,7 @@
 (function() {
   const PIN_KEY = 'komal_security_pin_v1';
   const UNLOCK_KEY = 'komal_unlocked_tab';
-  const DEFAULT_PIN = '1234';
+  const DEFAULT_PIN = '2313';
   let idleTimer = null;
 
   function getSavedPin() {
