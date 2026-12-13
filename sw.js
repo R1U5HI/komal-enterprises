@@ -1,4 +1,4 @@
-const CACHE_NAME = 'komal-ent-turbo-v240';
+const CACHE_NAME = 'komal-ent-turbo-v250';
 const ALL_PAGES = [
   './',
   './index.html',
