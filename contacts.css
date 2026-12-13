@@ -1,0 +1,142 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+body {
+  background: #fbd3b3;
+  border-top: 5px solid #ff9900;
+  color: #3b1808;
+  padding-bottom: 45px;
+  min-height: 100vh;
+}
+
+.main-header {
+  background: linear-gradient(135deg, #ff9900, #f59e0b);
+  color: #111827;
+  padding: 13px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.22);
+}
+.main-header h1 { font-size: 18px; font-weight: 800; text-align: center; flex: 1; }
+
+.nav-pill {
+  background: #fdf4ef;
+  color: #9a3412;
+  border: 1.5px solid #f3c3a0;
+  padding: 6px 13px;
+  border-radius: 20px;
+  font-weight: bold;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nav-pill:hover { background: #ffffff; }
+
+.container { max-width: 980px; margin: 16px auto; padding: 0 12px; }
+
+.tabs-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.tabs-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+
+.tab-btn {
+  padding: 11px 8px;
+  border: 1.5px solid #f3c3a0;
+  border-radius: 12px;
+  background: #fdf4ef;
+  color: #7c2d12;
+  font-weight: bold;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: 0.12s;
+  text-align: center;
+}
+.tab-btn.active {
+  background: #ff9900;
+  color: #111827;
+  border-color: #ea580c;
+  box-shadow: 0 4px 10px rgba(234, 88, 12, 0.28);
+}
+
+.search-bar {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid #f3c3a0;
+  border-radius: 12px;
+  background: #fdf4ef;
+  color: #291004;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.search-bar:focus { outline: none; border-color: #ff9900; background: #ffffff; }
+
+.top-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.stat-box {
+  background: #fdf4ef;
+  padding: 12px;
+  border-radius: 14px;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(124, 45, 18, 0.08);
+  border: 1.5px solid #f3c3a0;
+  border-top: 4px solid #ff9900;
+}
+.stat-box small { color: #7c2d12; font-size: 12px; font-weight: 600; display: block; }
+.stat-box strong { font-size: 17px; color: #291004; margin-top: 4px; display: block; }
+
+.party-card, .bill-bar {
+  background: #fdf4ef;
+  border: 1.5px solid #f3c3a0;
+  border-left: 5px solid #ff9900;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(124, 45, 18, 0.07);
+  transition: 0.1s;
+}
+.party-card:hover, .bill-bar:hover { background: #fbe5d4; transform: translateY(-1px); }
+
+.bill-bar.udhar-bar { border-left-color: #dc2626; }
+.bill-bar.clear-udhar-bar { border-left-color: #16a34a; flex-direction: column; align-items: stretch; }
+.bill-bar.cash-bar { border-left-color: #2563eb; }
+
+.badge-pill { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+.badge-due { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+.badge-clear { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+.badge-cash { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+
+.stmt-mini-btn {
+  background: #ff9900;
+  color: #111827;
+  border: 1px solid #ea580c;
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.stmt-mini-btn:hover { background: #ea580c; color: #ffffff; }
+
+.stmt-breakdown {
+  margin-top: 8px;
+  border-top: 1px dashed #86efac;
+  background: #f0fdf4;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #166534;
+}
+
+@media (max-width: 650px) {
+  .main-header h1 { font-size: 15.5px; }
+  .nav-pill { padding: 6px 10px; font-size: 12px; }
+  .top-stats, .tabs-three { grid-template-columns: 1fr; }
+  .party-card, .bill-bar { flex-direction: column; align-items: flex-start; }
+}

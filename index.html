@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komal Enterprises - Main Menu</title>
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mobile.css">
+<script src="security.js"></script>
+</head>
+<body>
+<header class="top-bar">
+<div class="brand-box">
+<img src="logo.jpg" alt="Komal Enterprises Logo" class="shop-logo">
+<div>
+<h1>Komal Enterprises</h1>
+</div>
+</div>
+<button type="button" class="lock-btn" onclick="if(window.lockShopApp) lockShopApp()">🔒 Lock</button>
+</header>
+
+<main class="menu-container">
+<details class="site-menu-toggle">
+<summary class="menu-summary" aria-controls="main-menu">Menu</summary>
+</details>
+<nav id="main-menu" aria-label="Main menu">
+<ul class="menu-grid">
+<li><a href="sales.html">Sales</a></li>
+<li><a href="Purchase.html">Purchase</a></li>
+<li><a href="sales history.html">Sales History</a></li>
+<li><a href="Purchase History.html">Purchase History</a></li>
+<li><a href="stock.html">Stock</a></li>
+<li><a href="contacts.html">Contacts</a></li>
+<li><a href="s.html">Statement</a></li>
+<li><a href="record.html">Record</a></li>
+<li><a href="overview.html">Overview</a></li>
+</ul>
+</nav>
+</main>
+
+
+<script src="shortcuts.js"></script>
+<script src="undo.js"></script>
+<script src="cloud-sync.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

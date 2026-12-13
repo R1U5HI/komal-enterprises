@@ -1,0 +1,295 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+body {
+  background: #fbd3b3;
+  border-top: 5px solid #ff9900;
+  color: #3b1808;
+  padding-bottom: 45px;
+  min-height: 100vh;
+}
+
+.main-header {
+  background: linear-gradient(135deg, #ff9900, #f59e0b);
+  color: #111827;
+  padding: 13px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.22);
+}
+.main-header h1 { font-size: 18px; font-weight: 800; text-align: center; flex: 1; }
+
+.nav-pill {
+  background: #fdf4ef;
+  color: #9a3412;
+  border: 1.5px solid #f3c3a0;
+  padding: 6px 13px;
+  border-radius: 20px;
+  font-weight: bold;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nav-pill:hover { background: #ffffff; }
+
+.container { max-width: 980px; margin: 16px auto; padding: 0 12px; }
+
+.top-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.stat-box {
+  background: #fdf4ef;
+  padding: 12px;
+  border-radius: 14px;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(124, 45, 18, 0.08);
+  border: 1.5px solid #f3c3a0;
+  border-top: 4px solid #ff9900;
+}
+.stat-box small { color: #7c2d12; font-size: 12px; font-weight: 600; display: block; }
+.stat-box strong { font-size: 17px; color: #291004; margin-top: 4px; display: block; }
+
+.pay-strip {
+  background: #fff7ed;
+  border: 1.5px solid #fdba74;
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pay-strip input, .pay-strip select {
+  padding: 7px 9px;
+  border: 1.5px solid #f3c3a0;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #ffffff;
+  color: #291004;
+}
+
+.filter-wrapper {
+  background: #fdf4ef;
+  border: 1.5px solid #f3c3a0;
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 14px;
+}
+
+.unpaid-scroll-box {
+  max-height: 155px;
+  overflow-y: auto;
+  margin-top: 8px;
+  padding: 6px;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bill-pill-lbl {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff;
+  border: 1.5px solid #f3c3a0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-act {
+  border: none;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.mini-btn {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.mini-btn:hover { background: #ff9900; color: #111827; }
+
+.card-del-btn {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.table-card {
+  background: #fdf4ef;
+  border: 1.5px solid #f3c3a0;
+  border-radius: 14px;
+  overflow-x: auto;
+  box-shadow: 0 3px 10px rgba(124, 45, 18, 0.08);
+}
+
+.stmt-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.stmt-table th {
+  background: #ff9900;
+  color: #111827;
+  font-weight: 800;
+  padding: 10px 8px;
+  text-align: left;
+}
+.stmt-table td {
+  padding: 9px 8px;
+  border-bottom: 1px solid #f3c3a0;
+  color: #291004;
+}
+
+@media (max-width: 650px) {
+  .top-stats { grid-template-columns: 1fr; }
+  .main-header h1 { font-size: 15.5px; }
+}
+
+/* === COMPACT & CRISP PRINT / PDF === */
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-shadow: none !important; }
+  body { background: #ffffff !important; border-top: none !important; padding: 0 !important; }
+  .no-print { display: none !important; }
+  .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+  .container > .stat-box:first-child { padding: 8px 12px !important; margin-bottom: 8px !important; border-radius: 8px !important; }
+  .top-stats { grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; margin-bottom: 8px !important; }
+  .top-stats .stat-box { padding: 6px 8px !important; border-radius: 8px !important; }
+  .top-stats .stat-box strong { font-size: 14px !important; }
+  .stmt-table th { background: #ff9900 !important; color: #111827 !important; font-weight: 800 !important; padding: 6px 8px !important; font-size: 12px !important; }
+  .stmt-table td { padding: 4px 8px !important; line-height: 1.2 !important; white-space: nowrap !important; }
+  .stmt-table td br, .stmt-table td small { display: none !important; }
+}
+/* Statement Print / PDF शाही गोल-कोने वाला डिज़ाइन */
+#tempStmtPdfBanner {
+  background: #ff9900;
+  color: #111827;
+  padding: 14px 20px;
+  border-radius: 18px;
+  margin-bottom: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 21px;
+  font-weight: 900;
+  text-align: center;
+}
+
+body.stmt-pdf-mode header.main-header,
+body.stmt-pdf-mode .no-print,
+body.stmt-pdf-mode .top-stats,
+body.stmt-pdf-mode .table-scroll-hint {
+  display: none !important;
+}
+
+body.stmt-pdf-mode {
+  background: #ffffff !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+body.stmt-pdf-mode .container {
+  width: 740px !important;
+  min-width: 740px !important;
+  max-width: 740px !important;
+  margin: 0 auto !important;
+  padding: 12px !important;
+  box-sizing: border-box !important;
+  background: #ffffff !important;
+}
+
+body.stmt-pdf-mode .stat-box {
+  border: 1.5px solid #f3c3a0 !important;
+  border-radius: 18px !important;
+  background: #fffaf7 !important;
+  margin-bottom: 13px !important;
+}
+
+body.stmt-pdf-mode .stat-box > div > div > div:first-child {
+  display: none !important;
+}
+
+body.stmt-pdf-mode .table-card {
+  width: 100% !important;
+  overflow: hidden !important;
+  border: 1.5px solid #f3c3a0 !important;
+  border-radius: 18px !important;
+}
+
+body.stmt-pdf-mode .stmt-table {
+  width: 100% !important;
+  min-width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+}
+
+body.stmt-pdf-mode .stmt-table th {
+  background: #ff9900 !important;
+  color: #111827 !important;
+  padding: 10px 6px !important;
+  font-size: 13px !important;
+  text-align: center !important;
+}
+
+body.stmt-pdf-mode .stmt-table td {
+  padding: 8.5px 6px !important;
+  font-size: 13px !important;
+  text-align: center !important;
+  border-bottom: 1px solid #f3c3a0 !important;
+}
+
+body.stmt-pdf-mode .stmt-table th:nth-child(1),
+body.stmt-pdf-mode .stmt-table td:nth-child(1) { width: 100px !important; }
+
+body.stmt-pdf-mode .stmt-table th:nth-child(2),
+body.stmt-pdf-mode .stmt-table td:nth-child(2) { width: auto !important; text-align: left !important; padding-left: 10px !important; }
+
+body.stmt-pdf-mode .stmt-table th:nth-child(3),
+body.stmt-pdf-mode .stmt-table td:nth-child(3) { width: 110px !important; }
+
+body.stmt-pdf-mode .stmt-table th:nth-child(4),
+body.stmt-pdf-mode .stmt-table td:nth-child(4) { width: 110px !important; }
+
+body.stmt-pdf-mode .stmt-table th:nth-child(5),
+body.stmt-pdf-mode .stmt-table td:nth-child(5) { width: 115px !important; }
+
+body.stmt-pdf-mode #statementTableFoot tr {
+  background: #ff9900 !important;
+}
+
+body.stmt-pdf-mode #statementTableFoot td {
+  color: #111827 !important;
+  font-weight: 900 !important;
+  font-size: 13.5px !important;
+  padding: 11px 6px !important;
+  border-bottom: none !important;
+}
+
+@media print {
+  header.main-header, .no-print, .top-stats, .table-scroll-hint { display: none !important; }
+  body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+  .container { width: 740px !important; max-width: 740px !important; margin: 0 auto !important; padding: 12px !important; }
+  .stat-box, .table-card { border-radius: 18px !important; overflow: hidden !important; border: 1.5px solid #f3c3a0 !important; }
+  .stat-box > div > div > div:first-child { display: none !important; }
+  .stmt-table th, #statementTableFoot tr { background: #ff9900 !important; }
+}

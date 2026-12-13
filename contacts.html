@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komal Enterprises - Contacts Directory</title>
+<link rel="icon" type="image/jpeg" href="logo.png.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="contacts.css">
+<link rel="stylesheet" href="mobile.css">
+<script src="security.js"></script>
+</head>
+<body>
+<header class="main-header">
+<button type="button" class="nav-pill" onclick="window.history.back()">⬅ Back</button>
+<h1>📇 Contacts Directory</h1>
+<button type="button" class="nav-pill" onclick="window.location.href='index.html'">🏠 Menu</button>
+</header>
+
+<div class="container">
+<div class="tabs-row">
+<button type="button" class="tab-btn active" id="btnCustTab" onclick="switchContactTab('customer')">👥 Customers Contact (<span id="custCount">0</span>)</button>
+<button type="button" class="tab-btn" id="btnSuppTab" onclick="switchContactTab('supplier')">🏭 Suppliers Contact (<span id="suppCount">0</span>)</button>
+</div>
+
+<input type="text" id="contactSearch" class="search-bar" placeholder="🔍 नाम (English / मराठी), मोबाइल नंबर या पता से खोजें..." oninput="renderContacts()">
+
+<div id="contactsListContainer"></div>
+</div>
+<script>
+let currentContactMode = 'customer';
+const PAYMENTS_KEY = 'komal_khata_payments';
+
+window.addEventListener('DOMContentLoaded', () => {
+  const t = new URLSearchParams(window.location.search).get('type');
+  if (t === 'supplier') switchContactTab('supplier');
+  else renderContacts();
+});
+
+function switchContactTab(mode) {
+  currentContactMode = mode;
+  document.getElementById('btnCustTab').classList.toggle('active', mode === 'customer');
+  document.getElementById('btnSuppTab').classList.toggle('active', mode === 'supplier');
+  renderContacts();
+}
+
+function parseAmt(val) {
+  if (typeof val === 'number') return val;
+  return parseFloat(String(val || '0').replace(/[₹,]/g, '').trim()) || 0;
+}
+
+function buildPartyDirectory(mode) {
+  const histKey = mode === 'customer' ? 'komal_sales_history' : 'komal_Purchase_history';
+  const defaultName = mode === 'customer' ? 'Cash Customer' : 'Cash Supplier';
+  const bills = JSON.parse(localStorage.getItem(histKey)) || [];
+  const payments = (JSON.parse(localStorage.getItem(PAYMENTS_KEY)) || []).filter(p => p.type === mode);
+  const map = {};
+  const phoneToKey = {};
+  const nameToKey = {};
+
+  function resolveKey(rawName, rawMobile, rawAddress) {
+    const cleanName = String(rawName || defaultName).trim().toLowerCase();
+    const cleanPhone = String(rawMobile || '').replace(/[^0-9]/g, '').slice(-10);
+    const cleanAddr = String(rawAddress || '').trim().toLowerCase();
+    if (cleanPhone.length === 10 && phoneToKey[cleanPhone]) return phoneToKey[cleanPhone];
+    if (nameToKey[cleanName]) {
+      const ex = map[nameToKey[cleanName]];
+      const exPh = String(ex.mobile || '').replace(/[^0-9]/g, '').slice(-10);
+      if (!cleanPhone || !exPh || cleanPhone === exPh) {
+        if (cleanPhone.length === 10) phoneToKey[cleanPhone] = nameToKey[cleanName];
+        return nameToKey[cleanName];
+      }
+    }
+    const nk = cleanPhone.length === 10 ? ('ph_' + cleanPhone) : (cleanAddr ? cleanName + '_' + cleanAddr : cleanName);
+    if (cleanPhone.length === 10) phoneToKey[cleanPhone] = nk;
+    nameToKey[cleanName] = nk;
+    return nk;
+  }
+
+  bills.forEach(b => {
+    const name = (b.partyName || defaultName).trim();
+    const key = resolveKey(name, b.partyMobile, b.partyAddress);
+    if (!map[key]) {
+      map[key] = { key, name, aliases: new Set([name]), mobile: b.partyMobile || '', address: b.partyAddress || '', billCount: 0, totalBill: 0, totalPaid: 0 };
+    } else {
+      map[key].aliases.add(name);
+      if (/[\u0900-\u097F]/.test(name)) map[key].name = name;
+      if (b.partyMobile && !map[key].mobile) map[key].mobile = b.partyMobile;
+      if (b.partyAddress && !map[key].address) map[key].address = b.partyAddress;
+    }
+    map[key].billCount += 1;
+    const amt = parseAmt(b.grandTotal);
+    const paid = (b.paidAmount !== undefined && b.paidAmount !== '') ? parseAmt(b.paidAmount) : amt;
+    map[key].totalBill += amt;
+    map[key].totalPaid += paid;
+  });
+
+  payments.forEach(p => {
+    const name = (p.partyName || defaultName).trim();
+    const key = resolveKey(name, p.partyMobile, p.partyAddress);
+    if (!map[key]) {
+      map[key] = { key, name, aliases: new Set([name]), mobile: p.partyMobile || '', address: p.partyAddress || '', billCount: 0, totalBill: 0, totalPaid: 0 };
+    }
+    map[key].totalPaid += parseAmt(p.amount);
+  });
+
+  return Object.values(map);
+}
+
+function renderContacts() {
+  const custList = buildPartyDirectory('customer');
+  const suppList = buildPartyDirectory('supplier');
+  document.getElementById('custCount').innerText = custList.length;
+  document.getElementById('suppCount').innerText = suppList.length;
+
+  const activeList = currentContactMode === 'customer' ? custList : suppList;
+  const q = document.getElementById('contactSearch').value.trim().toLowerCase();
+
+  const filtered = activeList
+    .filter(p => {
+      const aliasMatch = Array.from(p.aliases).some(a => a.toLowerCase().includes(q));
+      return q === '' || aliasMatch || (p.mobile && p.mobile.includes(q)) || (p.address && p.address.toLowerCase().includes(q));
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const box = document.getElementById('contactsListContainer');
+  if (filtered.length === 0) {
+    box.innerHTML = `<div style="background:#fdf4ef; border:1.5px solid #f3c3a0; border-radius:12px; padding:25px; text-align:center; color:#7c2d12; font-weight:bold;">कोई ${currentContactMode === 'customer' ? 'Customer' : 'Supplier'} कॉन्टैक्ट नहीं मिला।</div>`;
+    return;
+  }
+
+  box.innerHTML = filtered.map(p => {
+    const due = Math.max(0, p.totalBill - p.totalPaid);
+    const others = Array.from(p.aliases).filter(n => n !== p.name);
+    const aliasHtml = others.length > 0 ? ` <small style="background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:5px;">(${others.join(', ')})</small>` : '';
+    const statusBadge = due > 0.01
+      ? `<span class="badge-pill badge-due">उधार: ₹ ${due.toFixed(2)}</span>`
+      : `<span class="badge-pill badge-clear">✔ क्लियर</span>`;
+    const targetUrl = `s.html?type=${currentContactMode}&party=${encodeURIComponent(p.key)}`;
+
+    return `
+      <a href="${targetUrl}" class="party-card" style="text-decoration:none; color:inherit;">
+        <div>
+          <div style="font-size:16px; font-weight:bold; color:#291004;">${p.name}${aliasHtml}</div>
+          <div style="font-size:12.5px; color:#6b341a; margin-top:3px;">
+            ${p.mobile ? '📞 ' + p.mobile : '📞 नंबर नहीं'} ${p.address ? ' | 📍 ' + p.address : ''}
+          </div>
+          <div style="font-size:12px; color:#9a3412; font-weight:600; margin-top:3px;">
+            कुल बिल: ${p.billCount} | कुल व्यापार: ₹ ${p.totalBill.toFixed(2)}
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+          ${statusBadge}
+          <span style="font-size:12px; font-weight:bold; color:#ea580c;">खाता देखें ➔</span>
+        </div>
+      </a>
+    `;
+  }).join('');
+}
+</script>
+<script src="shortcuts.js"></script>
+<script src="undo.js"></script>
+<script src="cloud-sync.js"></script>
+</body>
+</html>

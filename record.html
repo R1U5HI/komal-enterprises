@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komal Enterprises - Clear Record</title>
+<link rel="icon" type="image/jpeg" href="logo.png.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="contacts.css">
+<link rel="stylesheet" href="mobile.css">
+<script src="security.js"></script>
+</head>
+<body>
+<header class="main-header">
+<button type="button" class="nav-pill" onclick="window.history.back()">⬅ Back</button>
+<h1>📜 Clear Record</h1>
+<button type="button" class="nav-pill" onclick="window.location.href='index.html'">🏠 Menu</button>
+</header>
+
+<div class="container">
+<div class="tabs-row">
+<button type="button" class="tab-btn active" id="recTabCust" onclick="switchRecParty('customer')">👥 Customers Record</button>
+<button type="button" class="tab-btn" id="recTabSupp" onclick="switchRecParty('supplier')">🏭 Suppliers Record</button>
+</div>
+
+<div class="tabs-row">
+<button type="button" class="tab-btn active" id="recOptBills" onclick="switchRecView('bills')">🧾 क्लियर बिल (Number-Wise) (<span id="recBillCnt">0</span>)</button>
+<button type="button" class="tab-btn" id="recOptStmts" onclick="switchRecView('statements')">📄 क्लियर Statement (<span id="recStmtCnt">0</span>)</button>
+</div>
+
+<input type="text" id="recSearchInput" class="search-bar" placeholder="🔍 बिल नंबर (#101), नाम या मोबाइल नंबर से खोजें..." oninput="renderClearRecord()">
+
+<div id="recordBarsContainer"></div>
+</div>
+<script>
+const PAYMENTS_KEY = 'komal_khata_payments';
+let recPartyMode = 'customer';
+let recViewMode = 'bills';
+
+window.addEventListener('DOMContentLoaded', () => renderClearRecord());
+
+function switchRecParty(mode) {
+  recPartyMode = mode;
+  document.getElementById('recTabCust').classList.toggle('active', mode === 'customer');
+  document.getElementById('recTabSupp').classList.toggle('active', mode === 'supplier');
+  renderClearRecord();
+}
+
+function switchRecView(view) {
+  recViewMode = view;
+  document.getElementById('recOptBills').classList.toggle('active', view === 'bills');
+  document.getElementById('recOptStmts').classList.toggle('active', view === 'statements');
+  renderClearRecord();
+}
+
+function parseAmt(val) {
+  if (typeof val === 'number') return val;
+  return parseFloat(String(val || '0').replace(/[₹,]/g, '').trim()) || 0;
+}
+
+function collectClearData(mode) {
+  const histKey = mode === 'customer' ? 'komal_sales_history' : 'komal_Purchase_history';
+  const defaultName = mode === 'customer' ? 'Cash Customer' : 'Cash Supplier';
+  const bills = JSON.parse(localStorage.getItem(histKey)) || [];
+  const payments = (JSON.parse(localStorage.getItem(PAYMENTS_KEY)) || []).filter(p => p.type === mode);
+
+  const map = {};
+  const phoneToKey = {};
+  const nameToKey = {};
+
+  function resolveKey(rawName, rawMobile, rawAddress) {
+    const cleanName = String(rawName || defaultName).trim().toLowerCase();
+    const cleanPhone = String(rawMobile || '').replace(/[^0-9]/g, '').slice(-10);
+    const cleanAddr = String(rawAddress || '').trim().toLowerCase();
+    if (cleanPhone.length === 10 && phoneToKey[cleanPhone]) return phoneToKey[cleanPhone];
+    if (nameToKey[cleanName]) {
+      const ex = map[nameToKey[cleanName]];
+      const exPh = String(ex.mobile || '').replace(/[^0-9]/g, '').slice(-10);
+      if (!cleanPhone || !exPh || cleanPhone === exPh) {
+        if (cleanPhone.length === 10) phoneToKey[cleanPhone] = nameToKey[cleanName];
+        return nameToKey[cleanName];
+      }
+    }
+    const nk = cleanPhone.length === 10 ? ('ph_' + cleanPhone) : (cleanAddr ? cleanName + '_' + cleanAddr : cleanName);
+    if (cleanPhone.length === 10) phoneToKey[cleanPhone] = nk;
+    nameToKey[cleanName] = nk;
+    return nk;
+  }
+
+  bills.forEach(b => {
+    const name = (b.partyName || defaultName).trim();
+    const key = resolveKey(name, b.partyMobile, b.partyAddress);
+    if (!map[key]) {
+      map[key] = { key, name, mobile: b.partyMobile || '', address: b.partyAddress || '', bills: [], payments: [], totalBill: 0, totalPaid: 0 };
+    } else {
+      if (/[\u0900-\u097F]/.test(name)) map[key].name = name;
+      if (b.partyMobile && !map[key].mobile) map[key].mobile = b.partyMobile;
+    }
+    map[key].bills.push(b);
+  });
+
+  payments.forEach(p => {
+    const name = (p.partyName || defaultName).trim();
+    const key = resolveKey(name, p.partyMobile, p.partyAddress);
+    if (!map[key]) {
+      map[key] = { key, name, mobile: p.partyMobile || '', address: p.partyAddress || '', bills: [], payments: [], totalBill: 0, totalPaid: 0 };
+    }
+    map[key].payments.push(p);
+  });
+
+  const clearBills = [];
+  const clearStatements = [];
+
+  Object.values(map).forEach(party => {
+    let generalPool = 0;
+    const specPool = {};
+    party.payments.forEach(p => {
+      const amt = parseAmt(p.amount);
+      party.totalPaid += amt;
+      const nm = String(p.note || '').match(/\b(\d+)\b/);
+      const lnk = (p.targetBillNo && p.targetBillNo !== 'AUTO') ? String(p.targetBillNo) : (nm ? nm : null);
+      if (lnk) specPool[lnk] = (specPool[lnk] || 0) + amt;
+      else generalPool += amt;
+    });
+
+    const sorted = [...party.bills].sort((a, b) => (parseInt(a.billNo) || 0) - (parseInt(b.billNo) || 0));
+    sorted.forEach(b => {
+      const amt = parseAmt(b.grandTotal);
+      const dPaid = (b.paidAmount !== undefined && b.paidAmount !== '') ? parseAmt(b.paidAmount) : amt;
+      party.totalBill += amt;
+      party.totalPaid += dPaid;
+
+      const wasUdhar = (b.paymentMode === 'Udhar' || b.paymentMode === 'Credit' || dPaid < amt - 0.01);
+      if (!wasUdhar) {
+        clearBills.push({ ...b, amt, partyKey: party.key, partyDisplay: party.name, clearTag: `💵 ${b.paymentMode || 'Cash'}` });
+        return;
+      }
+
+      let dueLeft = Math.max(0, amt - dPaid);
+      const sPaid = specPool[String(b.billNo)] || 0;
+      dueLeft = Math.max(0, dueLeft - sPaid);
+      if (dueLeft > 0.01 && generalPool > 0.01) {
+        const used = Math.min(dueLeft, generalPool);
+        generalPool -= used;
+        dueLeft -= used;
+      }
+
+      if (dueLeft <= 0.01) {
+        clearBills.push({ ...b, amt, partyKey: party.key, partyDisplay: party.name, clearTag: '✔ उधार क्लियर' });
+      }
+    });
+
+    const netDue = Math.max(0, party.totalBill - party.totalPaid);
+    if (party.bills.length > 0 && netDue <= 0.01) clearStatements.push(party);
+  });
+
+  clearBills.sort((a, b) => (parseInt(a.billNo) || 0) - (parseInt(b.billNo) || 0));
+  clearStatements.sort((a, b) => a.name.localeCompare(b.name));
+  return { clearBills, clearStatements };
+}
+
+function renderClearRecord() {
+  const { clearBills, clearStatements } = collectClearData(recPartyMode);
+  document.getElementById('recBillCnt').innerText = clearBills.length;
+  document.getElementById('recStmtCnt').innerText = clearStatements.length;
+
+  const q = document.getElementById('recSearchInput').value.trim().toLowerCase();
+  const box = document.getElementById('recordBarsContainer');
+
+  if (recViewMode === 'bills') {
+    const filtered = clearBills.filter(b =>
+      q === '' || String(b.billNo).toLowerCase().includes(q) ||
+      (b.partyDisplay && b.partyDisplay.toLowerCase().includes(q)) ||
+      (b.partyMobile && b.partyMobile.includes(q))
+    );
+    if (filtered.length === 0) {
+      box.innerHTML = '<div style="background:#fdf4ef; border:1.5px solid #f3c3a0; border-radius:12px; padding:24px; text-align:center; color:#7c2d12; font-weight:bold;">कोई क्लियर बिल रिकॉर्ड नहीं मिला।</div>';
+      return;
+    }
+    box.innerHTML = filtered.map(b => `
+      <div class="bill-bar" style="border-left-color:#16a34a;" onclick="openRecordBill('${b.id}')">
+        <div>
+          <div style="font-size:15.5px; font-weight:bold; color:#291004;">🧾 बिल नं. #${b.billNo} — ${b.partyDisplay}</div>
+          <div style="font-size:12.5px; color:#6b341a; margin-top:3px;">📅 तारीख: ${b.date} | कुल रकम: <strong>₹ ${b.amt.toFixed(2)}</strong></div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+          <span class="badge-pill badge-clear">${b.clearTag}</span>
+          <button type="button" class="stmt-mini-btn" onclick="event.stopPropagation(); openCustomStmt('${b.partyKey}', '${b.billNo}')">📄 Statement</button>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    const filtered = clearStatements.filter(p =>
+      q === '' || p.name.toLowerCase().includes(q) || (p.mobile && p.mobile.includes(q))
+    );
+    if (filtered.length === 0) {
+      box.innerHTML = '<div style="background:#fdf4ef; border:1.5px solid #f3c3a0; border-radius:12px; padding:24px; text-align:center; color:#7c2d12; font-weight:bold;">कोई क्लियर Statement रिकॉर्ड नहीं मिला।</div>';
+      return;
+    }
+    box.innerHTML = filtered.map(p => `
+      <div class="party-card" style="border-left-color:#16a34a;" onclick="openCustomStmt('${p.key}', '')">
+        <div>
+          <div style="font-size:16px; font-weight:bold; color:#291004;">👤 ${p.name}</div>
+          <div style="font-size:12.5px; color:#6b341a; margin-top:3px;">${p.mobile ? '📞 ' + p.mobile + ' | ' : ''}कुल बिल: ${p.bills.length} | कुल क्लियर व्यापार: <strong>₹ ${p.totalBill.toFixed(2)}</strong></div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+          <span class="badge-pill badge-clear">✔ पूरा खाता क्लियर</span>
+          <button type="button" class="stmt-mini-btn" onclick="event.stopPropagation(); openCustomStmt('${p.key}', '')">📄 Custom Statement</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function openRecordBill(billId) {
+  const histKey = recPartyMode === 'customer' ? 'komal_sales_history' : 'komal_Purchase_history';
+  const targetPage = recPartyMode === 'customer' ? 'sales.html' : 'Purchase.html';
+  const bills = JSON.parse(localStorage.getItem(histKey)) || [];
+  const found = bills.find(b => String(b.id) === String(billId));
+  if (found) {
+    localStorage.setItem('komal_view_bill', JSON.stringify(found));
+    window.location.href = targetPage;
+  } else {
+    alert('⚠️ यह बिल हिस्ट्री में नहीं मिला!');
+  }
+}
+
+function openCustomStmt(partyKey, billNo) {
+  const billPart = billNo ? `&bill=${encodeURIComponent(billNo)}` : '';
+  window.location.href = `statement-view.html?type=${recPartyMode}&party=${encodeURIComponent(partyKey)}${billPart}`;
+}
+</script>
+<script src="shortcuts.js"></script>
+<script src="undo.js"></script>
+<script src="cloud-sync.js"></script>
+</body>
+</html>
